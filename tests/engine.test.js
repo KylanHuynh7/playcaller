@@ -288,8 +288,8 @@ test('full book: every situation fills three cards for every matchup and doublin
   }
 });
 
-test('the book has 31 plays with at least 10 for each situation', () => {
-  assert.equal(PLAYS.length, 31);
+test('the book has at least 10 plays for each situation', () => {
+  assert.ok(PLAYS.length >= 31);
   for (const s of CONFIG.situations) assert.ok(PLAYS.filter((p) => p.situations.includes(s.id)).length >= 10, s.id);
 });
 
@@ -314,4 +314,27 @@ test('a name never sits closer to another player than to its own', () => {
       for (const [x, y] of dots) assert.ok(Math.hypot(n.x - x, n.y - y) >= own - 0.01, `${p.id}${flipped ? ' flipped' : ''}: ${n.name}'s name is nearer another player`);
     }
   }
+});
+
+test('red zone drawings show the goal line and stop routes at the back of the end zone', () => {
+  const back = CONFIG.redZoneGoalLine + CONFIG.endZoneDepth;
+  const red = PLAYS.filter((p) => p.situations.includes('redzone'));
+  assert.ok(red.length >= 10);
+  for (const p of red) for (const flipped of [false, true]) {
+    const P = E.preparePlay(p, DEF, { situation: 'redzone', flipped });
+    assert.equal(P.endZone.goalLine, CONFIG.redZoneGoalLine);
+    for (const r of P.receivers) for (const [, y] of r.points) assert.ok(y <= back, `${p.id} ${r.name} ${y}`);
+    const svg = E.renderPlaySVG(P);
+    assert.ok(/>GOAL( LINE)?</.test(svg) && /END ZONE</.test(svg), p.id);
+  }
+  // the same play on another down has no end zone drawn
+  const first = E.preparePlay(PLAYS.find((p) => p.id === 'dig'), DEF, { situation: 'first' });
+  assert.equal(first.endZone, null);
+  assert.ok(!E.renderPlaySVG(first).includes('GOAL LINE'));
+});
+
+test('goal line and red zone are separate buttons', () => {
+  const ids = CONFIG.situations.map((s) => s.id);
+  assert.ok(ids.includes('redzone') && ids.includes('goal'));
+  assert.ok(ids.indexOf('redzone') < ids.indexOf('goal'));
 });

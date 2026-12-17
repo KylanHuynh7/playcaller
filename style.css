@@ -130,7 +130,7 @@ h1, h2 { margin: 0; }
 
 .sits { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .sits button { grid-column: span 2; padding: 6px 8px; font-size: 18px; min-height: 56px; line-height: 1.1; }
-.sits button:nth-child(4), .sits button:nth-child(5) { grid-column: span 3; }
+/* six situations: two even rows of three */
 .sits small { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; opacity: 0.85; }
 .sits [aria-pressed="true"] small { font-weight: 600; opacity: 1; }
 

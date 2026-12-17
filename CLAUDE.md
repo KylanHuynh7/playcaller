@@ -26,4 +26,5 @@ After changing any site file, bump `VERSION` in `sw.js` so phones drop the old c
 - Opponents may see the screen or the link: never write comments about anyone's weaknesses in UI, code or commit messages. Tips say what to do, nothing insulting. Keep the noindex tag.
 - No features beyond the spec: no accounts, scoreboard, defense plays, animation or live sync.
 - Game rules live in one `CONFIG` object in `engine.js`. FIT and EDGE tables stay easy to edit.
-- On goal line plays the back of the end zone is y = 10; routes stop there.
+- On goal line plays (inside 5) the back of the end zone is y = 10; routes stop there. Red zone plays (6-15 out) draw the goal line at `redZoneGoalLine` and the back line `endZoneDepth` past it; routes stop at the back line. End zone depth is not confirmed yet (one number in `CONFIG`).
+- Every new or changed play passes `play-reviewer` and `play-coach` before it goes into `PLAYS`. The user does not approve each play design.
