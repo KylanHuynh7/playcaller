@@ -303,3 +303,15 @@ test('each player name sits next to its own player, never down by the QB', () =>
     }
   }
 });
+
+test('a name never sits closer to another player than to its own', () => {
+  for (const p of PLAYS) for (const flipped of [false, true]) {
+    const P = E.preparePlay(p, DEF, { flipped });
+    E.renderPlaySVG(P);
+    const dots = E.renderPlaySVG.names.map((n) => [n.dotX, n.dotY]);
+    for (const n of E.renderPlaySVG.names) {
+      const own = Math.hypot(n.x - n.dotX, n.y - n.dotY);
+      for (const [x, y] of dots) assert.ok(Math.hypot(n.x - x, n.y - y) >= own - 0.01, `${p.id}${flipped ? ' flipped' : ''}: ${n.name}'s name is nearer another player`);
+    }
+  }
+});
