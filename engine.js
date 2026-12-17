@@ -19,11 +19,20 @@
     roles: ['X', 'S', 'Z', 'T'],
     qb: 'Alfonso',
     names: { X: 'Kylan', S: 'Justin', Z: 'Brian', T: 'Jaydon' },
-    starts: { QB: [0, -5], X: [-12, 0], S: [6, -1], Z: [12, 0], T: [-2, -1] },
+    starts: { QB: [0, -5], X: [-12, 0], S: [6, -1], Z: [12, 0], T: [-2, -1] }, // base formation
+    // Where receivers line up. A play picks one with "formation"; no field means base.
+    // Labels say "left"/"right" so Flip swaps them.
+    formations: {
+      base: { label: 'Base', starts: { X: [-12, 0], S: [6, -1], Z: [12, 0], T: [-2, -1] } },
+      trips: { label: 'Trips right', starts: { X: [-12, 0], T: [3, -1], S: [8, -2.5], Z: [12, 0] } },
+      stack: { label: 'Stack left', starts: { Z: [-13.5, -2.5], X: [-8.5, 0], T: [-2, -1], S: [8, -1] } },
+      twins: { label: 'Twins left', starts: { X: [-12, 0], S: [-5.5, -1], T: [2, -1], Z: [12, 0] } },
+    },
     locked: { Justin: 'Joe', Jaydon: 'Ryan' },
     movers: ['Danny', 'Victor', 'Jason'],
     defaultMatchups: { onKylan: 'Danny', onBrian: 'Victor' }, // leftover is the spy
-    recentWindow: 3,
+    game: { pointsPerTouchdown: 7, extraPoints: false, winScore: 35, fieldLength: null }, // fieldLength in yards, not decided yet
+    recentWindow: 6,         // a called play is marked down for this many calls
     recentPenalty: 3,
     situations: [
       { id: 'first', label: 'First down', sub: '' },
@@ -113,16 +122,19 @@
   const STARS = ['Kylan', 'Brian'];
   const SPREAD = ['Justin', 'Jaydon'];
 
-  function candidates(situation, m, core, recent) {
-    return PLAYS.filter((p) => p.situations.includes(situation) && (!core || p.core))
+  const startsFor = (play) => (CONFIG.formations[play.formation || 'base'] || CONFIG.formations.base).starts;
+
+  function candidates(situation, m, core, recent, plays) {
+    return plays.filter((p) => p.situations.includes(situation) && (!core || p.core))
       .map((p, i) => ({ play: p, score: score(p, m, recent), look1: look1Name(p), order: i }));
   }
 
-  // recent: array of play ids, oldest first.
-  function suggest(situation, m, doubling, core, recent) {
+  // recent: array of play ids, oldest first. plays: the playbook (defaults to all plays).
+  function suggest(situation, m, doubling, core, recent, plays) {
     recent = recent || [];
+    plays = plays || PLAYS;
     doubling = SLOTS[doubling] ? doubling : 'nobody';
-    const c = candidates(situation, m, core, recent);
+    const c = candidates(situation, m, core, recent, plays);
     const used = new Set();
     const best = (ok) => {
       let b = null;
@@ -140,7 +152,7 @@
 
     // Spread it: the last three calls all went to Kylan or Brian first.
     const last = recent.slice(-3);
-    const byId = (id) => PLAYS.find((p) => p.id === id);
+    const byId = (id) => PLAYS.find((p) => p.id === id) || plays.find((p) => p.id === id);
     if (last.length === 3 && last.every((id) => byId(id) && STARS.includes(look1Name(byId(id))))) {
       let idx = out.findIndex((x) => SPREAD.includes(x.look1));
       if (idx === -1) {
@@ -156,13 +168,14 @@
   }
 
   // Situation's plays first (best score first), then the rest in list order.
-  function showAll(situation, m, core, recent, player) {
+  function showAll(situation, m, core, recent, player, plays) {
+    plays = plays || PLAYS;
     const keep = (p) => (!core || p.core) && (!player || look1Name(p) === player);
-    const mine = PLAYS.filter((p) => p.situations.includes(situation) && keep(p))
+    const mine = plays.filter((p) => p.situations.includes(situation) && keep(p))
       .map((p, i) => ({ play: p, score: score(p, m, recent), order: i }))
       .sort((a, b) => b.score - a.score || a.order - b.order)
       .map((x) => x.play);
-    const rest = PLAYS.filter((p) => !p.situations.includes(situation) && keep(p));
+    const rest = plays.filter((p) => !p.situations.includes(situation) && keep(p));
     return { situation: mine, other: rest };
   }
 
@@ -206,8 +219,9 @@
     const text = (t) => { const f = fillPlaceholders(t, m); return flip ? swapSides(f) : f; };
     const lookOf = {};
     play.reads.forEach((r, i) => { lookOf[r.role] = i + 1; });
+    const starts = startsFor(play);
     const receivers = CONFIG.roles.map((role) => {
-      let pts = [CONFIG.starts[role]].concat(play.routes[role]).map(fx);
+      let pts = [starts[role]].concat(play.routes[role]).map(fx);
       if (goal) pts = clipPath(pts, CONFIG.goalBackLine);
       return {
         role, name: CONFIG.names[role], color: role, look: lookOf[role] || 0,
@@ -217,6 +231,7 @@
     }).sort((a, b) => a.points[0][0] - b.points[0][0]);
     return {
       id: play.id, name: flip ? swapSides(play.name) : play.name, tip: text(play.tip),
+      formation: (flip ? swapSides : String)((CONFIG.formations[play.formation || 'base'] || CONFIG.formations.base).label),
       qb: { name: CONFIG.qb, at: fx(CONFIG.starts.QB) }, receivers, goal, flipped: flip,
     };
   }
@@ -248,7 +263,29 @@
     const maxY = Math.max(P.goal ? CONFIG.goalBackLine : 0, ...P.receivers.flatMap((r) => r.points.map((p) => p[1])));
     const left = -160, w = 320;
     const top = Math.round(sy(maxY) - (mini ? 30 : 44));
-    const bottom = Math.round(sy(CONFIG.starts.QB[1]) + (mini ? 12 : 34 * k));
+    // Name labels go under each player; one that would collide drops lower.
+    const nameSpots = [];
+    let bottom = Math.round(sy(P.qb.at[1]) + (mini ? 12 : 34 * k));
+    if (!mini) {
+      const qx = sx(P.qb.at[0]), qy = sy(P.qb.at[1]);
+      const taken = [[qx - 40 * k, qy + 27 * k - 16 * k, 80 * k, 18 * k], [qx - 11, qy - 11, 22, 22]];
+      for (const r of P.receivers) taken.push([sx(r.points[0][0]) - 11, sy(r.points[0][1]) - 11, 22, 22]);
+      const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+      for (const r of P.receivers) {
+        const nw = r.name.length * 9 * k + 4, h = 18 * k;
+        const y = sy(r.points[0][1]);
+        const x = Math.max(left + nw / 2 + 2, Math.min(left + w - nw / 2 - 2, sx(r.points[0][0]))); // keep inside the drawing
+        let spot = null;
+        for (const dy of [26, 46, 66, 86]) {
+          const ty = y + dy * k, rect = [x - nw / 2, ty - h + 3, nw, h];
+          if (!taken.some((t) => hit(t, rect))) { spot = { r, x, ty, rect }; break; }
+        }
+        if (!spot) spot = { r, x, ty: y + 26 * k, rect: [x - nw / 2, y + 26 * k - h + 3, nw, h] };
+        taken.push(spot.rect);
+        nameSpots.push(spot);
+        bottom = Math.max(bottom, Math.round(spot.ty + 8));
+      }
+    }
     const h = bottom - top;
     const col = (role) => `var(--c${role}, ${COLORS[role]})`;
     const ink = 'var(--ink, #fff)', bg = 'var(--field, #10261a)', grid = 'var(--grid, #3d5c48)', yard = 'var(--yard, #b9c9bf)';
@@ -333,8 +370,8 @@
       const [x, y] = [sx(r.points[0][0]), sy(r.points[0][1])];
       s += `<circle cx="${x}" cy="${y}" r="${mini ? 9 : 8 * k}" style="fill:${col(r.color)}"/>`;
       addCircle(x, y, 9);
-      if (!mini) addRect(x - r.name.length * 6 * k, y + 10, r.name.length * 12 * k, 20 * k);
     }
+    for (const n of nameSpots) addRect(...n.rect);
     s += `<circle cx="${sx(P.qb.at[0])}" cy="${sy(P.qb.at[1])}" r="${mini ? 10 : 9}" style="fill:${ink}"/>`;
 
     // look numbers, placed where they are clearest of routes.
@@ -407,9 +444,8 @@
         s += `<text x="${r1(x + LW / 2)}" y="${r1(y + 13)}" font-size="14" font-weight="800" text-anchor="middle" paint-order="stroke" style="fill:${ink};stroke:${bg}" stroke-width="4">BACK OF END ZONE</text>`;
       }
       // names under each player
-      for (const r of P.receivers) {
-        const [x, y] = r.points[0];
-        s += `<text x="${sx(x)}" y="${sy(y) + 26 * k}" font-size="${18 * k}" font-weight="800" text-anchor="middle" paint-order="stroke" style="fill:${col(r.color)};stroke:${bg}" stroke-width="4">${esc(r.name)}</text>`;
+      for (const { r, x, ty } of nameSpots) {
+        s += `<text x="${r1(x)}" y="${r1(ty)}" font-size="${18 * k}" font-weight="800" text-anchor="middle" paint-order="stroke" style="fill:${col(r.color)};stroke:${bg}" stroke-width="4">${esc(r.name)}</text>`;
       }
       s += `<text x="${sx(P.qb.at[0])}" y="${sy(P.qb.at[1]) + 27 * k}" font-size="${17 * k}" font-weight="800" text-anchor="middle" style="fill:${ink}">${esc(P.qb.name)}</text>`;
     }
@@ -422,7 +458,7 @@
   return {
     CONFIG, TYPES, FIT, EDGE, PLAYS,
     spyOf, guards, setMatchup, validMatchups,
-    readValue, score, suggest, showAll, look1Name,
+    readValue, score, suggest, showAll, look1Name, startsFor,
     fillPlaceholders, swapSides, clipPath, preparePlay, renderPlaySVG,
   };
 });

@@ -110,7 +110,7 @@
       b.innerHTML = `<div class="mini">${E.renderPlaySVG(prepared, { mini: true })}</div>
         <div class="ct">${c.spread ? '<span class="tag">Spread it</span>' : ''}
         <span class="cn">${esc(c.play.name)}</span>
-        <span class="cs">1st look &middot; ${esc(c.look1)}</span></div>`;
+        <span class="cs">${esc(prepared.formation)} &middot; 1st look ${esc(c.look1)}</span></div>`;
       b.addEventListener('click', () => openPlay(c.play.id));
       box.appendChild(b);
     }
@@ -150,6 +150,7 @@
     if (!play) { show('home'); return; }
     const P = E.preparePlay(play, S.matchups, { flipped: S.flipped, situation: S.situation });
     $('hName').textContent = P.name;
+    $('hForm').textContent = `Line up: ${P.formation}`;
     const draw = $('hDraw');
     draw.innerHTML = E.renderPlaySVG(P);
     $('hJobs').innerHTML = P.receivers.map((r) =>

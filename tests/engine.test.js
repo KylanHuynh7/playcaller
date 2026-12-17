@@ -9,6 +9,11 @@ const { CONFIG, PLAYS } = E;
 const DEF = CONFIG.defaultMatchups;
 const ALL_MATCHUPS = [];
 for (const k of CONFIG.movers) for (const b of CONFIG.movers) if (k !== b) ALL_MATCHUPS.push({ onKylan: k, onBrian: b });
+// The required-results table was written for the original 22-play book. It checks the
+// scoring math against that book; the expanded book has its own tests below.
+const ORIGINAL_IDS = ['dig', 'comeback', 'outup', 'go', 'xpost', 'slants', 'whip', 'mesh', 'deepcross', 'bdig', 'post',
+  'stopgo', 'bslant', 'backline', 'quickout', 'flood', 'sit', 'jwhip', 'leak', 'pop', 'drag', 'hook'];
+const ORIGINAL = ORIGINAL_IDS.map((id) => PLAYS.find((p) => p.id === id));
 const fmt = (list) => list.map((x) => `${x.play.id} ${x.score}`).join(', ');
 
 // Situation | on Kylan | on Brian | doubling | core | expected (from the spec, no plays called)
@@ -65,13 +70,17 @@ const TABLE = [
   ["goal", "Danny", "Victor", "nobody", "on", "quickout 6, pop 4.5"]
 ];
 
-test('required results table', async (t) => {
+test('required results table (original 22-play book)', async (t) => {
   for (const [sit, onK, onB, dbl, core, expected] of TABLE) {
     await t.test(`${sit} ${onK}/${onB} doubling=${dbl} core=${core}`, () => {
-      const got = E.suggest(sit, { onKylan: onK, onBrian: onB }, dbl, core === 'on', []);
+      const got = E.suggest(sit, { onKylan: onK, onBrian: onB }, dbl, core === 'on', [], ORIGINAL);
       assert.equal(fmt(got), expected);
     });
   }
+});
+
+test('original book is intact', () => {
+  assert.ok(ORIGINAL.every(Boolean), 'all 22 original plays still exist');
 });
 
 test('table covers all six matchups', () => {
@@ -79,21 +88,21 @@ test('table covers all six matchups', () => {
   assert.equal(seen.size, 6);
 });
 
-test('calling a play lowers its score by 3 until three more plays are called', () => {
+test('calling a play lowers its score by 3 until six more plays are called', () => {
   const play = PLAYS.find((p) => p.id === 'bdig');
   const base = E.score(play, DEF, []);
-  assert.equal(E.score(play, DEF, ['bdig']), base - 3);
-  assert.equal(E.score(play, DEF, ['bdig', 'go']), base - 3);
-  assert.equal(E.score(play, DEF, ['bdig', 'go', 'post']), base - 3);
-  assert.equal(E.score(play, DEF, ['bdig', 'go', 'post', 'hook']), base);
+  const others = ['go', 'post', 'hook', 'leak', 'sit', 'pop'];
+  for (let n = 0; n < 6; n++) assert.equal(E.score(play, DEF, ['bdig', ...others.slice(0, n)]), base - 3, `after ${n} more calls`);
+  assert.equal(E.score(play, DEF, ['bdig', ...others]), base);
+  assert.equal(E.CONFIG.recentWindow, 6);
   // and it changes the cards
-  const after = E.suggest('first', DEF, 'nobody', false, ['bdig']);
+  const after = E.suggest('first', DEF, 'nobody', false, ['bdig'], ORIGINAL);
   assert.equal(after.find((x) => x.play.id === 'bdig'), undefined);
 });
 
 test('Spread it: three straight Kylan/Brian calls put the best Justin or Jaydon card first', () => {
   const recent = ['go', 'post', 'deepcross']; // all Kylan or Brian first looks
-  const cards = E.suggest('first', DEF, 'nobody', false, recent);
+  const cards = E.suggest('first', DEF, 'nobody', false, recent, ORIGINAL);
   assert.equal(cards[0].spread, true);
   assert.ok(['Justin', 'Jaydon'].includes(cards[0].look1));
   assert.equal(cards[0].play.id, 'leak');
@@ -101,13 +110,13 @@ test('Spread it: three straight Kylan/Brian calls put the best Justin or Jaydon 
 });
 
 test('Spread it does not trigger when a recent call went to Justin or Jaydon', () => {
-  const cards = E.suggest('first', DEF, 'nobody', false, ['go', 'leak', 'post']);
+  const cards = E.suggest('first', DEF, 'nobody', false, ['go', 'leak', 'post'], ORIGINAL);
   assert.ok(cards.every((c) => !c.spread));
 });
 
 test('Spread it still finds a Justin/Jaydon play when none made the three cards', () => {
   // Core 8 on long: only deepcross, outup, flood qualify. Flood is Justin.
-  const cards = E.suggest('long', DEF, 'nobody', true, ['dig', 'bdig', 'outup']);
+  const cards = E.suggest('long', DEF, 'nobody', true, ['dig', 'bdig', 'outup'], ORIGINAL);
   assert.equal(cards[0].spread, true);
   assert.equal(cards[0].play.id, 'flood');
 });
