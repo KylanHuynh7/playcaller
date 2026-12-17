@@ -78,7 +78,7 @@
     {"id":"drag","name":"Jaydon Drag","situations":["medium"],"throw":"medium","reads":[{"role":"T","type":"quick"},{"role":"Z","type":"deep"},{"role":"S","type":"deep"}],"hot":"T","tip":"Everyone clears out. Jaydon catches it and runs right.","routes":{"X":[[-12,12],[-2,14]],"S":[[6,20]],"Z":[[12,24]],"T":[[3,1],[11,3]]},"fakeBlock":1,"jobs":{"X":"Run 12 yards, cut inside. Clear out.","S":"Sprint straight up the field. Clear out.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then run right, short and flat."},"core":false,"nearSpy":true},
     {"id":"hook","name":"Jaydon Hook","situations":["long"],"throw":"medium","reads":[{"role":"T","type":"curl"},{"role":"S","type":"cross"},{"role":"Z","type":"deep"}],"hot":"T","tip":"Everyone clears out. Hit Jaydon and let him run.","routes":{"X":[[-12,24]],"S":[[6,10],[13,10]],"Z":[[12,12],[2,24]],"T":[[-6,1],[-6,6]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 10 yards, break to the sideline.","Z":"Run 12 yards, then angle deep to the middle.","T":"Fake block, slide left, turn around at 6 yards."},"core":false,"nearSpy":false},
     // Added for the first-to-35 game; each passed play-reviewer and play-coach review.
-    {"id":"tquick","name":"Justin Trips Quick Out","formation":"trips","situations":["short","goal"],"throw":"easy","reads":[{"role":"S","type":"quick"},{"role":"Z","type":"quick"},{"role":"T","type":"curl"}],"hot":"S","tip":"Justin's out comes open fast. Throw it early to the sideline.","routes":{"X":[[-12,6],[-14.5,6]],"S":[[8,3],[13,3]],"Z":[[12,4],[6,9]],"T":[[5,5]]},"fakeBlock":1,"jobs":{"X":"Run 6 yards, break to the sideline.","S":"Run 3 yards, break to the sideline. Ball comes fast.","Z":"Run 4 yards, cut inside.","T":"Fake block, run 5 yards, sit in the open space away from {spy}."},"core":false,"nearSpy":false},
+    {"id":"tquick","name":"Justin Trips Quick Out","formation":"trips","situations":["short","goal"],"throw":"easy","reads":[{"role":"S","type":"quick"},{"role":"Z","type":"quick"},{"role":"T","type":"curl"}],"hot":"S","tip":"Justin's out comes open fast. Throw it early to the sideline.","routes":{"X":[[-12,6],[-14.5,6]],"S":[[8,3],[12.5,3.5]],"Z":[[12,4],[6,9]],"T":[[5,5]]},"fakeBlock":1,"jobs":{"X":"Run 6 yards, break to the sideline.","S":"Run 3 yards, break to the sideline. Ball comes fast.","Z":"Run 4 yards, cut inside.","T":"Fake block, run 5 yards, sit in the open space away from {spy}."},"core":false,"nearSpy":false},
     {"id":"tpost","name":"Brian Trips Post","formation":"trips","situations":["long"],"throw":"medium","reads":[{"role":"Z","type":"deep"},{"role":"T","type":"quick"},{"role":"S","type":"deep"}],"hot":"T","tip":"Launch it to Brian in the middle. If he's covered, Jaydon in the flat.","routes":{"X":[[-12,12],[-10.5,9.5]],"S":[[8,12],[13,20]],"Z":[[12,10],[3,24]],"T":[[9.5,3]]},"fakeBlock":1,"jobs":{"X":"Run 12 yards, stop, turn around.","S":"Run 12 yards, then angle to the corner.","Z":"Run 10 yards, then angle deep to the middle.","T":"Fake block, then run to the right flat."},"core":false,"nearSpy":false},
     {"id":"sfade","name":"Brian Stack Fade","formation":"stack","situations":["first","long","redzone"],"throw":"medium","reads":[{"role":"Z","type":"deep"},{"role":"T","type":"quick"},{"role":"X","type":"quick"}],"hot":"X","tip":"Brian gets a free run behind Kylan. Throw it deep, a few yards off the sideline.","routes":{"X":[[-8.5,4],[-3,9]],"S":[[8,6],[6.8,4.3]],"Z":[[-13.5,4],[-11,22]],"T":[[-7,1],[-11.5,2.5]]},"fakeBlock":1,"jobs":{"X":"Run 4 yards, cut inside fast.","S":"Run 6 yards, turn around.","Z":"Line up behind and outside Kylan. Sprint deep, a few yards off the sideline.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
     {"id":"scorner","name":"Kylan Stack Corner","formation":"stack","situations":["first","long","redzone"],"throw":"medium","reads":[{"role":"X","type":"deep"},{"role":"Z","type":"quick"},{"role":"T","type":"curl"}],"hot":"Z","tip":"Brian's short route holds {onBrian}. Throw Kylan to the corner.","routes":{"X":[[-9,9],[-14,17]],"S":[[8,10],[13,10]],"Z":[[-13,1.5],[-14.5,2]],"T":[[-3,5]]},"fakeBlock":1,"jobs":{"X":"Run 9 yards, then angle to the corner.","S":"Run 10 yards, break to the sideline.","Z":"Line up behind and outside Kylan. Run 3 yards to the sideline.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
@@ -235,7 +235,8 @@
   function preparePlay(play, m, opts) {
     opts = opts || {};
     const flip = !!opts.flipped;
-    const only = (id) => opts.situation == null && play.situations.length === 1 && play.situations[0] === id;
+    // a play tagged only for goal line or red zone always shows its end zone, even from Show all
+    const only = (id) => play.situations.length === 1 && play.situations[0] === id;
     const goal = opts.situation === 'goal' || only('goal');
     const red = !goal && (opts.situation === 'redzone' || only('redzone'));
     // Where the end zone is drawn: goal line plays show its back line; red zone plays show both lines.
@@ -358,7 +359,9 @@
     const clearRect = (x, y, rw, rh) => {
       if (x < left || x + rw > left + w || y < top || y + rh > -4) return -Infinity;
       let m = Infinity;
-      for (let fx = 0; fx <= 1.001; fx += 0.125) for (const fy of [0, 0.5, 1]) m = Math.min(m, clearAt(x + fx * rw, y + fy * rh));
+      // sample every 3 units or less, finer than any route line, so no line slips between samples
+      const nx = Math.max(2, Math.ceil(rw / 3)), ny = Math.max(2, Math.ceil(rh / 3));
+      for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) m = Math.min(m, clearAt(x + rw * i / nx, y + rh * j / ny));
       return m;
     };
     // best = clearest, then closest to its anchor
@@ -495,7 +498,7 @@
         for (const text of texts) {
           const ly = sy(yy), LW = text.length * 9 + 6, LH = 16;
           const cands = [[148 - LW, ly - LH - 4], [-136, ly - LH - 4], [148 - LW, ly + 4], [-136, ly + 4], [-LW / 2, ly - LH - 4]];
-          for (const fx of [-0.75, -0.25, 0.25, 0.75]) { const x0 = fx * 140 - LW / 2; cands.push([x0, ly - LH - 4], [x0, ly + 4]); }
+          for (let x0 = -148; x0 + LW <= 148; x0 += 12) cands.push([x0, ly - LH - 4], [x0, ly + 4]);
           const [[x, y], cl] = pick(cands, (c) => clearRect(c[0], c[1], LW, LH));
           if (!best || cl > best.cl) best = { x, y, cl, LW, LH, text };
           if (cl >= 0) break;

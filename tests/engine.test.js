@@ -338,3 +338,9 @@ test('goal line and red zone are separate buttons', () => {
   assert.ok(ids.includes('redzone') && ids.includes('goal'));
   assert.ok(ids.indexOf('redzone') < ids.indexOf('goal'));
 });
+
+test('red zone and goal line only plays keep their end zone when opened from another situation', () => {
+  for (const p of PLAYS.filter((x) => x.situations.length === 1 && ['redzone', 'goal'].includes(x.situations[0]))) {
+    assert.ok(E.preparePlay(p, DEF, { situation: 'first' }).endZone, p.id);
+  }
+});
