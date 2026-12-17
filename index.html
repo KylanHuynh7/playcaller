@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0a0d14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -19,11 +19,11 @@
 
 <!-- Call (home) -->
 <main id="home" class="screen" hidden>
-  <div class="bar">
-    <h1>Call a play</h1>
-    <button id="core" class="chip" aria-pressed="false">Core 8: Off</button>
+  <header class="top">
+    <div class="brand"><span class="kicker" id="kicker">Winter Bowl &middot; 12/31</span><h1>Play<b>/</b>Call</h1></div>
+    <button id="core" class="chip" aria-pressed="false">Core 8</button>
     <button id="theme" class="chip" aria-label="Switch theme">Sun</button>
-  </div>
+  </header>
 
   <button id="matchLine" class="matchline" aria-expanded="false" aria-controls="matchups"></button>
 
@@ -35,28 +35,24 @@
 
   <div class="sits" id="sits" role="group" aria-label="Situation"></div>
 
-  <div class="dbl">
+  <div class="group">
     <span class="lbl">They're doubling</span>
     <div class="seg" id="dbl" role="group" aria-label="They're doubling"></div>
   </div>
 
-  <div id="cards" class="cards"></div>
-
-  <div id="undoBar" class="undobar" hidden>
-    <span id="undoText"></span>
-    <button id="undo" class="btn ghost">Undo</button>
-  </div>
+  <div id="cards" class="cards" aria-label="Suggested plays"></div>
 
   <div class="foot">
-    <button id="showAll" class="btn ghost">Show all</button>
-    <button id="newGame" class="btn ghost">New game</button>
+    <button id="undo" class="blk" hidden>Undo</button>
+    <button id="showAll" class="blk">Show all</button>
+    <button id="newGame" class="blk">New game</button>
   </div>
 </main>
 
 <!-- Show all -->
 <main id="all" class="screen" hidden>
   <div class="bar">
-    <button id="allBack" class="btn">Back</button>
+    <button id="allBack" class="blk">Back</button>
     <h1 id="allTitle">All plays</h1>
   </div>
   <div class="seg wrap" id="filter" role="group" aria-label="Filter by first look"></div>
@@ -70,9 +66,9 @@
   <ol id="hJobs" class="jobs"></ol>
   <p id="hTip" class="tip"></p>
   <div class="hbtns">
-    <button id="flip" class="btn" aria-pressed="false">Flip</button>
-    <button id="called" class="btn primary">Called it</button>
-    <button id="back" class="btn">Back</button>
+    <button id="flip" class="blk" aria-pressed="false">Flip</button>
+    <button id="called" class="blk primary">Called it</button>
+    <button id="back" class="blk">Back</button>
   </div>
 </main>
 

@@ -201,9 +201,9 @@ test('flipped text never turns "left" (went away) into "right"', () => {
 });
 
 test('number circles, BLITZ and end zone label never sit on a route', () => {
-  for (const p of PLAYS) for (const sit of p.situations) for (const flipped of [false, true]) {
-    E.renderPlaySVG(E.preparePlay(p, DEF, { flipped, situation: sit }));
-    for (const l of E.renderPlaySVG.layout) assert.ok(l.clear >= 0, `${p.id} ${sit} ${flipped ? 'flipped ' : ''}${l.kind} overlaps by ${-l.clear}`);
+  for (const big of [false, true]) for (const p of PLAYS) for (const sit of p.situations) for (const flipped of [false, true]) {
+    E.renderPlaySVG(E.preparePlay(p, DEF, { flipped, situation: sit }), { big });
+    for (const l of E.renderPlaySVG.layout) assert.ok(l.clear >= 0, `${p.id} ${sit} ${flipped ? 'flipped ' : ''}${big ? 'big ' : ''}${l.kind} overlaps by ${-l.clear}`);
   }
 });
 

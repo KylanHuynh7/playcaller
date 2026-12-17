@@ -240,6 +240,7 @@
   function renderPlaySVG(prepared, opts) {
     opts = opts || {};
     const mini = !!opts.mini;
+    const k = opts.big && !mini ? 1.3 : 1;   // bigger labels and lines when drawn small on short phones
     const P = prepared;
     const yU = P.goal ? 17 : U;           // stretch depth on goal line plays so they fill the space
     const sy = (y) => -y * yU;
@@ -247,10 +248,10 @@
     const maxY = Math.max(P.goal ? CONFIG.goalBackLine : 0, ...P.receivers.flatMap((r) => r.points.map((p) => p[1])));
     const left = -160, w = 320;
     const top = Math.round(sy(maxY) - (mini ? 30 : 44));
-    const bottom = Math.round(sy(CONFIG.starts.QB[1]) + (mini ? 12 : 34));
+    const bottom = Math.round(sy(CONFIG.starts.QB[1]) + (mini ? 12 : 34 * k));
     const h = bottom - top;
     const col = (role) => `var(--c${role}, ${COLORS[role]})`;
-    const ink = 'var(--ink, #fff)', bg = 'var(--bg, #000)', grid = 'var(--grid, #666)', yard = 'var(--yard, #a6a6a6)';
+    const ink = 'var(--ink, #fff)', bg = 'var(--field, #10261a)', grid = 'var(--grid, #3d5c48)', yard = 'var(--yard, #b9c9bf)';
     const blitz = 'var(--blitz, #ff7070)';
     let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${w} ${h}" role="img" aria-label="${esc(P.name)} route drawing" class="play-svg${mini ? ' mini' : ''}" preserveAspectRatio="xMidYMid meet">`;
 
@@ -287,11 +288,12 @@
       return [best, bc];
     };
 
-    // yard lines and numbers
+    // yard lines (numbers are placed after the routes, on whichever edge is clear)
+    const yardYs = [];
     for (const y of [5, 10, 15, 20, 25]) {
       if (sy(y) < top + 8) continue;
       s += `<line x1="-150" x2="150" y1="${sy(y)}" y2="${sy(y)}" style="stroke:${grid}" stroke-width="${mini ? 1.5 : 1.2}"/>`;
-      if (!mini) { s += `<text x="-158" y="${sy(y) - 3}" font-size="15" font-weight="700" style="fill:${yard}">${y}</text>`; addRect(-158, sy(y) - 15, 18, 14); }
+      if (!mini) yardYs.push(y);
     }
     if (P.goal) {
       s += `<line x1="-150" x2="150" y1="${sy(CONFIG.goalBackLine)}" y2="${sy(CONFIG.goalBackLine)}" style="stroke:${ink}" stroke-width="4" stroke-dasharray="12 7"/>`;
@@ -304,7 +306,7 @@
     const order = P.receivers.slice().sort((a, b) => (a.look === 1) - (b.look === 1));
     const marks = [];
     for (const r of order) {
-      const sw = r.look === 1 ? (mini ? 14 : 10) : (mini ? 7 : 5);
+      const sw = (r.look === 1 ? (mini ? 14 : 10) : (mini ? 7 : 5)) * k;
       const pts = r.points.map((p) => [sx(p[0]), sy(p[1])]);
       const n = pts.length;
       const [ax, ay] = pts[n - 2], [bx, by] = pts[n - 1];
@@ -329,15 +331,15 @@
     // start dots
     for (const r of P.receivers) {
       const [x, y] = [sx(r.points[0][0]), sy(r.points[0][1])];
-      s += `<circle cx="${x}" cy="${y}" r="${mini ? 9 : 8}" style="fill:${col(r.color)}"/>`;
+      s += `<circle cx="${x}" cy="${y}" r="${mini ? 9 : 8 * k}" style="fill:${col(r.color)}"/>`;
       addCircle(x, y, 9);
-      if (!mini) addRect(x - r.name.length * 6, y + 10, r.name.length * 12, 20);
+      if (!mini) addRect(x - r.name.length * 6 * k, y + 10, r.name.length * 12 * k, 20 * k);
     }
     s += `<circle cx="${sx(P.qb.at[0])}" cy="${sy(P.qb.at[1])}" r="${mini ? 10 : 9}" style="fill:${ink}"/>`;
 
     // look numbers, placed where they are clearest of routes.
     // The blitz throw's number carries BLITZ in one pill, so the two never separate.
-    const R = mini ? 22 : 16, BW = 60;
+    const R = mini ? 22 : 16 * k, BW = 60 * k;
     marks.sort((a, b) => a.r.look - b.r.look);
     for (const m of marks) {
       const { r, bx, by, ux, uy } = m;
@@ -359,7 +361,7 @@
         const [x, y, w2, h2] = box(best);
         addRect(x - 2, y - 2, w2 + 4, h2 + 4);
         s += `<rect x="${r1(x)}" y="${r1(y)}" width="${w2}" height="${h2}" rx="${R}" style="fill:${bg};stroke:${blitz}" stroke-width="3"/>`;
-        s += `<text x="${r1(side === 1 ? cx + R + BW / 2 - 2 : cx - R - BW / 2 + 2)}" y="${r1(cy + 6)}" font-size="16" font-weight="800" text-anchor="middle" letter-spacing="0.5" style="fill:${blitz}">BLITZ</text>`;
+        s += `<text x="${r1(side === 1 ? cx + R + BW / 2 - 2 : cx - R - BW / 2 + 2)}" y="${r1(cy + 6 * k)}" font-size="${16 * k}" font-weight="800" text-anchor="middle" letter-spacing="0.5" style="fill:${blitz}">BLITZ</text>`;
       } else {
         let best;
         [best, cl] = pick(cands, (c) => clearCircle(c[0], c[1], R));
@@ -375,6 +377,19 @@
       }
       s += `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${R}" style="fill:${col(r.color)};stroke:${bg}" stroke-width="2.5"/>`;
       s += `<text x="${r1(cx)}" y="${r1(cy + R * 0.38)}" font-size="${R * 1.15}" font-weight="800" text-anchor="middle" style="fill:${bg}">${r.look}</text>`;
+    }
+    // yard numbers: left edge, or right edge if a route covers the left, or skipped
+    for (const y of yardYs) {
+      const yw = 20 * k, yh = 14 * k, ty = sy(y) - 3;
+      const spots = [[-158, 'start'], [158, 'end']];
+      for (const [x, anchor] of spots) {
+        const bx = anchor === 'start' ? x : x - yw;
+        if (clearRect(bx, ty - yh, yw, yh) >= 1) {
+          s += `<text x="${x}" y="${ty}" font-size="${15 * k}" font-weight="700" text-anchor="${anchor}" style="fill:${yard}">${y}</text>`;
+          addRect(bx, ty - yh, yw, yh);
+          break;
+        }
+      }
     }
     if (!mini) {
       // a blitz throw that is not one of the three looks gets a plain label at its route end
@@ -394,10 +409,12 @@
       // names under each player
       for (const r of P.receivers) {
         const [x, y] = r.points[0];
-        s += `<text x="${sx(x)}" y="${sy(y) + 26}" font-size="18" font-weight="800" text-anchor="middle" paint-order="stroke" style="fill:${col(r.color)};stroke:${bg}" stroke-width="4">${esc(r.name)}</text>`;
+        s += `<text x="${sx(x)}" y="${sy(y) + 26 * k}" font-size="${18 * k}" font-weight="800" text-anchor="middle" paint-order="stroke" style="fill:${col(r.color)};stroke:${bg}" stroke-width="4">${esc(r.name)}</text>`;
       }
-      s += `<text x="${sx(P.qb.at[0])}" y="${sy(P.qb.at[1]) + 27}" font-size="17" font-weight="800" text-anchor="middle" style="fill:${ink}">${esc(P.qb.name)}</text>`;
+      s += `<text x="${sx(P.qb.at[0])}" y="${sy(P.qb.at[1]) + 27 * k}" font-size="${17 * k}" font-weight="800" text-anchor="middle" style="fill:${ink}">${esc(P.qb.name)}</text>`;
     }
+    // big labels that would sit on a route: fall back to normal size
+    if (k > 1 && !opts.noFallback && layout.some((l) => l.clear < 0)) return renderPlaySVG(prepared, Object.assign({}, opts, { big: false }));
     renderPlaySVG.layout = layout; // label clearances, for tests
     return s + '</svg>';
   }
