@@ -35,7 +35,7 @@
     document.documentElement.dataset.theme = S.theme === 'sun' ? 'sun' : '';
     $('theme').textContent = S.theme === 'sun' ? 'Dark' : 'Sun';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = S.theme === 'sun' ? '#ffffff' : '#0a0d14';
+    if (meta) meta.content = S.theme === 'sun' ? '#ffffff' : '#0e1014';
   }
 
   // ---- Screen wake lock (quietly skipped where unsupported) ----

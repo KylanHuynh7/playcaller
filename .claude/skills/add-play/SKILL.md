@@ -1,6 +1,6 @@
 ---
 name: add-play
-description: Turn a plain-words description of a new touch football play into the PLAYS data format in engine.js, ask about anything missing, run the tests, show the drawing, and save only after the user approves.
+description: Turn a plain-words description of a new touch football play into the PLAYS data format in engine.js, run the tests, get it through the independent play-reviewer and play-coach reviews, and save it.
 ---
 
 # /add-play
@@ -17,7 +17,8 @@ Read `CONFIG` and `PLAYS` in `engine.js`, and the rules in `CLAUDE.md`. Each pla
 - `reads`: three entries of `{role, type}` with role X, S, Z or T and type quick, cross, curl, double or deep
 - `hot` (the blitz throw role)
 - `tip` (one short sentence for the QB)
-- `routes`: points after the start for X, S, Z and T, in yards. Starts are X (-12,0), S (6,-1), Z (12,0), T (-2,-1). x runs -15 to 15, y is yards downfield.
+- `formation` (optional: base, trips, stack or twins; see `CONFIG.formations`; no field means base)
+- `routes`: points after the start for X, S, Z and T, in yards. Starts come from the play's formation in `CONFIG.formations` (base: X (-12,0), S (6,-1), Z (12,0), T (-2,-1)). x runs -15 to 15, y is yards downfield.
 - `fakeBlock` (seconds)
 - `jobs`: one short sentence per role, using names only in the text, never role letters
 - `core` (boolean)
@@ -36,7 +37,14 @@ Do not edit `engine.js` yet. Write the draft to a scratch file and check it with
 ## 4. Show the drawing
 Render the play as a standalone SVG with `Engine.renderPlaySVG(play, matchups)` in Node, and save it to the scratchpad. Then show it: open it in the browser tool and take a screenshot, or if there is no browser, describe each route in words. Also show the filled-in jobs and tip with the current default matchups, and the flipped version's text.
 
-## 5. Save on approval
-Only when the user says yes: append the play to `PLAYS` in `engine.js`, run `node --test`, and run the `play-reviewer` agent on the new play. Then tell the user that the required-results table in the tests assumes the original 22 plays. A new play tagged for a situation may change those suggestions. If tests fail for that reason, show which rows changed and ask whether to update the expected results or change the play's tags.
+## 5. Independent review (required for every new or changed play)
+Run two read-only agents in parallel on the draft:
+- `play-reviewer`: data, wording and flip checks.
+- `play-coach`: will it work in a real game for this team (uses `team-notes.md`, which is local only).
 
-Bump `VERSION` in `sw.js` so phones pick up the new playbook.
+Apply their fixes. Cut any play the coach rates Cut. If a fix is a big change, run both reviews again on the changed play. The user does not need to approve each play design (they said so on 2026-12-17); the two reviews are the gate. Still tell the user what was added, changed or cut, and why.
+
+## 6. Save
+Append the play to `PLAYS` in `engine.js` and run `node --test`. The required-results table in the tests uses only the original 22 plays, so new plays should not change it. If any test fails, fix the play or the test before going on.
+
+Bump `VERSION` in `sw.js` so phones pick up the new playbook. Commit locally; push only when the user says so.
