@@ -367,6 +367,12 @@
         addCircle(cx, cy, R + 2);
       }
       layout.push({ kind: 'look' + r.look + (pill ? '+blitz' : ''), clear: cl });
+      // far from its own route? draw a thin leader back to the arrowhead
+      const far = Math.hypot(cx - bx, cy - by);
+      if (far > R + 32) {
+        const k = (far - R - 3) / far;
+        s += `<line x1="${r1(bx)}" y1="${r1(by)}" x2="${r1(bx + (cx - bx) * k)}" y2="${r1(by + (cy - by) * k)}" style="stroke:${col(r.color)}" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/>`;
+      }
       s += `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${R}" style="fill:${col(r.color)};stroke:${bg}" stroke-width="2.5"/>`;
       s += `<text x="${r1(cx)}" y="${r1(cy + R * 0.38)}" font-size="${R * 1.15}" font-weight="800" text-anchor="middle" style="fill:${bg}">${r.look}</text>`;
     }

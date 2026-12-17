@@ -1,5 +1,5 @@
 // Bump VERSION whenever any file changes so phones replace the old copy.
-const VERSION = 'wb-2026-12-16-6';
+const VERSION = 'wb-2026-12-16-7';
 const FILES = [
   './',
   'index.html',
