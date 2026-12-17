@@ -58,14 +58,14 @@
     {"id":"go","name":"Kylan Go","situations":["long"],"throw":"easy","reads":[{"role":"X","type":"deep"},{"role":"Z","type":"cross"},{"role":"T","type":"curl"}],"hot":"T","tip":"Kylan is alone on the left. Air it out.","routes":{"X":[[-12,25]],"S":[[7,7]],"Z":[[12,14],[2,16]],"T":[[-4,5]]},"fakeBlock":1,"jobs":{"X":"Sprint straight down the sideline.","S":"Run 7 yards, turn around.","Z":"Run 14 yards, cut inside, pull defenders your way.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
     {"id":"xpost","name":"Kylan Post","situations":["first","long"],"throw":"easy","reads":[{"role":"X","type":"deep"},{"role":"Z","type":"curl"},{"role":"T","type":"curl"}],"hot":"T","tip":"Deep middle is open. Throw it far and let Kylan run to it.","routes":{"X":[[-12,10],[-2,25]],"S":[[7,6]],"Z":[[12,11],[13.5,8]],"T":[[-5,5]]},"fakeBlock":1,"jobs":{"X":"Run 10 yards, then angle deep to the middle.","S":"Run 6 yards, turn around.","Z":"Run 11 yards hard, stop, come back to the sideline.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
     {"id":"slants","name":"Kylan Slant","situations":["short","goal"],"throw":"medium","reads":[{"role":"X","type":"quick"},{"role":"T","type":"quick"},{"role":"Z","type":"quick"}],"hot":"T","tip":"{onKylan} inside? Throw Jaydon in the flat.","routes":{"X":[[-12,3],[-6,8]],"S":[[9,2],[14,3]],"Z":[[12,4],[5,9]],"T":[[-5,0.5],[-10,2]]},"fakeBlock":1,"jobs":{"X":"Run 3 yards, cut inside fast.","S":"Run to the right flat.","Z":"Run 4 yards, cut inside.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
-    {"id":"whip","name":"Kylan Whip","situations":["short","goal"],"throw":"medium","reads":[{"role":"X","type":"double"},{"role":"Z","type":"cross"},{"role":"S","type":"quick"}],"hot":"S","tip":"Fake the slant, break back out. Throw to the sideline.","routes":{"X":[[-12,3],[-9,5],[-14,5]],"S":[[9,1],[13,2]],"Z":[[12,9],[-3,9]],"T":[[-3,5]]},"fakeBlock":1,"jobs":{"X":"Fake the slant, then break back to the sideline.","S":"Run to the right flat.","Z":"Run 9 yards, cross the middle.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
+    {"id":"whip","name":"Kylan Whip","situations":["short","goal"],"throw":"medium","reads":[{"role":"X","type":"double"},{"role":"Z","type":"cross"},{"role":"S","type":"quick"}],"hot":"S","tip":"Fake the slant, break back out. Throw to the sideline.","routes":{"X":[[-12,3],[-9,5],[-14,5]],"S":[[8.5,1],[10,2]],"Z":[[12,9],[-3,9]],"T":[[-3,5]]},"fakeBlock":1,"jobs":{"X":"Fake the slant, then break back to the sideline.","S":"Run to the right flat.","Z":"Run 9 yards, cross the middle.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
     {"id":"mesh","name":"Brian Crosser","situations":["short","medium"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"X","type":"cross"},{"role":"T","type":"curl"}],"hot":"Z","tip":"Lead Brian left, past {spy}. He and Kylan pass with no contact.","routes":{"X":[[-8,9],[9,9]],"S":[[6,10],[12,17]],"Z":[[9,2],[-10,3]],"T":[[-3,6]]},"fakeBlock":1,"jobs":{"X":"Cross the field at 9 yards, behind Brian.","S":"Run 10 yards, then angle to the corner.","Z":"Cross the field at 3 yards. Keep running.","T":"Fake block, then turn around at 6 yards."},"core":false,"nearSpy":true},
     {"id":"deepcross","name":"Brian Deep Cross","situations":["first","long"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"X","type":"deep"},{"role":"T","type":"curl"}],"hot":"T","tip":"Brian runs away from {onBrian}. Throw it ahead of him.","routes":{"X":[[-12,25]],"S":[[6,4],[12,4]],"Z":[[12,8],[-8,17]],"T":[[-4,5]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Clear out the left side.","S":"Run 4 yards, break to the sideline.","Z":"Run 8 yards, then cross deep to the left.","T":"Fake block, then turn around at 5 yards."},"core":true,"nearSpy":false},
     {"id":"bdig","name":"Brian Dig","situations":["first","medium"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"S","type":"quick"},{"role":"T","type":"quick"}],"hot":"T","tip":"Wait for Brian to clear {spy}, then throw over the middle.","routes":{"X":[[-12,24]],"S":[[6,5],[13,5]],"Z":[[12,11],[-3,11]],"T":[[-5,0.5],[-10,2.5]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 5 yards, break to the sideline.","Z":"Run 11 yards, cut inside, cross behind {spy}.","T":"Fake block, then run to the left flat."},"core":true,"nearSpy":false},
     {"id":"post","name":"Brian Post","situations":["first","long"],"throw":"easy","reads":[{"role":"Z","type":"deep"},{"role":"X","type":"curl"},{"role":"T","type":"curl"}],"hot":"T","tip":"Deep middle is open. Throw it far and let Brian run to it.","routes":{"X":[[-12,11],[-13.5,8]],"S":[[6,5],[13,5]],"Z":[[12,10],[2,25]],"T":[[-4,5]]},"fakeBlock":1,"jobs":{"X":"Run 11 yards hard, stop, come back to the sideline.","S":"Run 5 yards, break to the sideline.","Z":"Run 10 yards, then angle deep to the middle.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
     {"id":"stopgo","name":"Brian Stop and Go","situations":["first","long"],"throw":"easy","reads":[{"role":"Z","type":"double"},{"role":"X","type":"cross"},{"role":"T","type":"curl"}],"hot":"T","tip":"Pump when Brian stops, then throw deep down the sideline.","routes":{"X":[[-12,12],[2,12]],"S":[[5,6]],"Z":[[12,6],[11,5],[13.5,8],[13.5,25]],"T":[[-5,5]]},"fakeBlock":1,"jobs":{"X":"Run 12 yards, cut inside.","S":"Run 6 yards, turn around.","Z":"Run 6 yards, stop, then sprint deep outside.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
     {"id":"bslant","name":"Brian Slant","situations":["short","goal"],"throw":"medium","reads":[{"role":"Z","type":"quick"},{"role":"S","type":"quick"},{"role":"X","type":"quick"}],"hot":"S","tip":"{onBrian} inside? Throw Justin in the flat.","routes":{"X":[[-12,4],[-14,9]],"S":[[9,1],[14,2]],"Z":[[12,3],[5,8]],"T":[[-5,0.5],[-10,2]]},"fakeBlock":1,"jobs":{"X":"Run to the back corner.","S":"Run to the right flat.","Z":"Run 3 yards, cut inside fast.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
-    {"id":"backline","name":"Brian Back Line","situations":["goal"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"T","type":"quick"},{"role":"S","type":"quick"}],"hot":"T","tip":"Brian runs along the back line. Throw it in front of him.","routes":{"X":[[-12,5],[-14,5]],"S":[[9,1],[13,2]],"Z":[[12,9],[-8,9]],"T":[[-5,0.5],[-9,2]]},"fakeBlock":1,"jobs":{"X":"Run 5 yards, break to the sideline.","S":"Run to the right flat.","Z":"Run 9 yards, cut inside along the back line.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"backline","name":"Brian Back Line","situations":["goal"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"T","type":"quick"},{"role":"S","type":"quick"}],"hot":"T","tip":"Brian runs along the back line. Throw it in front of him.","routes":{"X":[[-12,5],[-14,5]],"S":[[8.5,1],[10,2]],"Z":[[12,9],[-8,9]],"T":[[-5,0.5],[-9,2]]},"fakeBlock":1,"jobs":{"X":"Run 5 yards, break to the sideline.","S":"Run to the right flat.","Z":"Run 9 yards, cut inside along the back line.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
     {"id":"quickout","name":"Justin Quick Out","situations":["short","goal"],"throw":"easy","reads":[{"role":"S","type":"quick"},{"role":"T","type":"curl"},{"role":"X","type":"quick"}],"hot":"S","tip":"Joe looks closer than he is. Throw low and outside.","routes":{"X":[[-12,3],[-6,9]],"S":[[6,5],[12,5]],"Z":[[12,22]],"T":[[-3,5]]},"fakeBlock":1,"jobs":{"X":"Run 3 yards, cut inside.","S":"Run 5 yards, break to the sideline. Ball comes fast.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then turn around at 5 yards."},"core":true,"nearSpy":false},
     {"id":"flood","name":"Justin Flood","situations":["first","medium","long"],"throw":"medium","reads":[{"role":"S","type":"cross"},{"role":"T","type":"quick"},{"role":"Z","type":"deep"}],"hot":"T","tip":"Look right only. Throw to whichever depth is open.","routes":{"X":[[-12,7],[-2,15]],"S":[[6,10],[13,10]],"Z":[[12,24]],"T":[[3,0.5],[9,2]]},"fakeBlock":1,"jobs":{"X":"Run 7 yards, then angle to the middle.","S":"Run 10 yards, break to the sideline.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then cross to the right flat."},"core":true,"nearSpy":false},
     {"id":"sit","name":"Justin Sit","situations":["first","medium","long"],"throw":"easy","reads":[{"role":"S","type":"curl"},{"role":"Z","type":"cross"},{"role":"T","type":"quick"}],"hot":"T","tip":"Justin stops and turns. Hit him in the chest.","routes":{"X":[[-12,24]],"S":[[7,9],[8,8]],"Z":[[12,14],[-4,17]],"T":[[-5,0.5],[-10,2.5]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 9 yards, stop, turn around.","Z":"Run 14 yards, then cross deep to the left.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
@@ -73,7 +73,17 @@
     {"id":"leak","name":"Jaydon Leak","situations":["first","short","medium"],"throw":"easy","reads":[{"role":"T","type":"double"},{"role":"S","type":"quick"},{"role":"X","type":"deep"}],"hot":"S","tip":"Jaydon sells the block, then leaks left. Fire it in hard.","routes":{"X":[[-12,24]],"S":[[6,5],[13,5]],"Z":[[12,24]],"T":[[-5,1],[-9,4]]},"fakeBlock":2,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 5 yards, break to the sideline.","Z":"Sprint deep. Take {onBrian} with you.","T":"Hold the block for 2 seconds, then leak left."},"core":true,"nearSpy":false},
     {"id":"pop","name":"Jaydon Pop","situations":["short","goal"],"throw":"easy","reads":[{"role":"T","type":"curl"},{"role":"S","type":"quick"},{"role":"X","type":"quick"}],"hot":"T","tip":"Best when you expect a blitz. Jaydon sits where {spy} was.","routes":{"X":[[-12,4],[-14,9]],"S":[[6,5],[12,5]],"Z":[[12,22]],"T":[[-3,5]]},"fakeBlock":1,"jobs":{"X":"Run to the back corner.","S":"Run 5 yards, break to the sideline.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then turn around at 5 yards."},"core":true,"nearSpy":true},
     {"id":"drag","name":"Jaydon Drag","situations":["medium"],"throw":"medium","reads":[{"role":"T","type":"quick"},{"role":"Z","type":"deep"},{"role":"S","type":"deep"}],"hot":"T","tip":"Everyone clears out. Jaydon catches it and runs right.","routes":{"X":[[-12,12],[-2,14]],"S":[[6,20]],"Z":[[12,24]],"T":[[3,1],[11,3]]},"fakeBlock":1,"jobs":{"X":"Run 12 yards, cut inside. Clear out.","S":"Sprint straight up the field. Clear out.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then run right, short and flat."},"core":false,"nearSpy":true},
-    {"id":"hook","name":"Jaydon Hook","situations":["long"],"throw":"medium","reads":[{"role":"T","type":"curl"},{"role":"S","type":"cross"},{"role":"Z","type":"deep"}],"hot":"T","tip":"Everyone clears out. Hit Jaydon and let him run.","routes":{"X":[[-12,24]],"S":[[6,10],[13,10]],"Z":[[12,12],[2,24]],"T":[[-6,1],[-6,6]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 10 yards, break to the sideline.","Z":"Run 12 yards, then angle deep to the middle.","T":"Fake block, slide left, turn around at 6 yards."},"core":false,"nearSpy":false}
+    {"id":"hook","name":"Jaydon Hook","situations":["long"],"throw":"medium","reads":[{"role":"T","type":"curl"},{"role":"S","type":"cross"},{"role":"Z","type":"deep"}],"hot":"T","tip":"Everyone clears out. Hit Jaydon and let him run.","routes":{"X":[[-12,24]],"S":[[6,10],[13,10]],"Z":[[12,12],[2,24]],"T":[[-6,1],[-6,6]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 10 yards, break to the sideline.","Z":"Run 12 yards, then angle deep to the middle.","T":"Fake block, slide left, turn around at 6 yards."},"core":false,"nearSpy":false},
+    // Added for the first-to-35 game; each passed play-reviewer and play-coach review.
+    {"id":"tquick","name":"Justin Trips Quick Out","formation":"trips","situations":["short","goal"],"throw":"easy","reads":[{"role":"S","type":"quick"},{"role":"Z","type":"quick"},{"role":"T","type":"curl"}],"hot":"S","tip":"Justin's out comes open fast. Throw it early to the sideline.","routes":{"X":[[-12,6],[-14.5,6]],"S":[[8,3],[13,3]],"Z":[[12,4],[6,9]],"T":[[5,5]]},"fakeBlock":1,"jobs":{"X":"Run 6 yards, break to the sideline.","S":"Run 3 yards, break to the sideline. Ball comes fast.","Z":"Run 4 yards, cut inside.","T":"Fake block, run 5 yards, sit in the open space away from {spy}."},"core":false,"nearSpy":false},
+    {"id":"tpost","name":"Brian Trips Post","formation":"trips","situations":["long"],"throw":"medium","reads":[{"role":"Z","type":"deep"},{"role":"T","type":"quick"},{"role":"S","type":"deep"}],"hot":"T","tip":"Launch it to Brian in the middle. If he's covered, Jaydon in the flat.","routes":{"X":[[-12,12],[-11,10]],"S":[[8,12],[13,20]],"Z":[[12,10],[3,24]],"T":[[10,1.5]]},"fakeBlock":1,"jobs":{"X":"Run 12 yards, stop, turn around.","S":"Run 12 yards, then angle to the corner.","Z":"Run 10 yards, then angle deep to the middle.","T":"Fake block, then run to the right flat."},"core":false,"nearSpy":false},
+    {"id":"sfade","name":"Brian Stack Fade","formation":"stack","situations":["first","long"],"throw":"medium","reads":[{"role":"Z","type":"deep"},{"role":"T","type":"quick"},{"role":"X","type":"quick"}],"hot":"X","tip":"Brian gets a free run behind Kylan. Throw it deep, a few yards off the sideline.","routes":{"X":[[-8.5,4],[-3,9]],"S":[[8,6],[7,5]],"Z":[[-13.5,4],[-11,22]],"T":[[-7,1],[-11.5,2.5]]},"fakeBlock":1,"jobs":{"X":"Run 4 yards, cut inside fast.","S":"Run 6 yards, turn around.","Z":"Line up behind and outside Kylan. Sprint deep, a few yards off the sideline.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"scorner","name":"Kylan Stack Corner","formation":"stack","situations":["first","long"],"throw":"medium","reads":[{"role":"X","type":"deep"},{"role":"Z","type":"quick"},{"role":"T","type":"curl"}],"hot":"Z","tip":"Brian's short route holds {onBrian}. Throw Kylan to the corner.","routes":{"X":[[-9,9],[-14,17]],"S":[[8,10],[13,10]],"Z":[[-13,2],[-14.5,3]],"T":[[-3,5]]},"fakeBlock":1,"jobs":{"X":"Run 9 yards, then angle to the corner.","S":"Run 10 yards, break to the sideline.","Z":"Line up behind and outside Kylan. Run 3 yards to the sideline.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
+    {"id":"wswing","name":"Jaydon Twins Swing","formation":"twins","situations":["short","medium"],"throw":"easy","reads":[{"role":"T","type":"quick"},{"role":"Z","type":"deep"},{"role":"S","type":"curl"}],"hot":"T","tip":"Throw Jaydon the ball early, out in front of him. If {onBrian} jumps it, launch it to Brian.","routes":{"X":[[-12,22]],"S":[[-5.5,8],[-6,7]],"Z":[[12,24]],"T":[[6,0],[11,3]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 8 yards, stop, turn around.","Z":"Sprint deep down the sideline.","T":"Fake block, then swing out to the right flat."},"core":false,"nearSpy":false},
+    {"id":"jcorner","name":"Justin Corner","situations":["goal"],"throw":"medium","reads":[{"role":"S","type":"deep"},{"role":"Z","type":"curl"},{"role":"T","type":"quick"}],"hot":"T","tip":"Throw Justin high and outside, toward the back corner.","routes":{"X":[[-12,4],[-6,8]],"S":[[6,6],[13,10]],"Z":[[12,4],[12.5,3]],"T":[[-5,0.5],[-10,2]]},"fakeBlock":1,"jobs":{"X":"Run 4 yards, cut inside.","S":"Run 6 yards, then angle to the corner.","Z":"Run 4 yards, stop, turn back to the sideline.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"khitch","name":"Kylan Hitch","situations":["first","short","medium"],"throw":"easy","reads":[{"role":"X","type":"curl"},{"role":"T","type":"quick"},{"role":"S","type":"quick"}],"hot":"T","tip":"Throw at Kylan's outside shoulder.","routes":{"X":[[-12,7],[-13.5,4.5]],"S":[[6,5],[10.5,5]],"Z":[[12,24]],"T":[[-5,0.5],[-7.5,2]]},"fakeBlock":1,"jobs":{"X":"Run 7 yards, stop, turn back to the sideline.","S":"Run 5 yards, break to the sideline.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"kfade","name":"Kylan Fade","situations":["goal"],"throw":"medium","reads":[{"role":"X","type":"deep"},{"role":"T","type":"quick"},{"role":"S","type":"quick"}],"hot":"T","tip":"Throw it high and outside. Only Kylan can get it.","routes":{"X":[[-12.5,4],[-13.5,10]],"S":[[8.5,1],[10,2]],"Z":[[12,3],[6,7]],"T":[[-6,0.5],[-10,2]]},"fakeBlock":1,"jobs":{"X":"Run to the back corner.","S":"Run to the right flat.","Z":"Run 3 yards, cut inside.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"tgo","name":"Kylan Trips Go","formation":"trips","situations":["first"],"throw":"medium","reads":[{"role":"X","type":"deep"},{"role":"Z","type":"cross"},{"role":"T","type":"quick"}],"hot":"T","tip":"Kylan is alone on the left. Throw it high where only he can get it.","routes":{"X":[[-11.5,8],[-12,22]],"S":[[8,6],[8,5]],"Z":[[12,12],[0,13]],"T":[[10,1.5]]},"fakeBlock":1,"jobs":{"X":"Sprint deep, a few yards off the sideline.","S":"Run 6 yards, turn around.","Z":"Run 12 yards, cut inside behind {spy}.","T":"Fake block, then run to the right flat."},"core":false,"nearSpy":false}
   ];
 
   // ---- Matchups ----
@@ -175,7 +185,11 @@
       .map((p, i) => ({ play: p, score: score(p, m, recent), order: i }))
       .sort((a, b) => b.score - a.score || a.order - b.order)
       .map((x) => x.play);
-    const rest = plays.filter((p) => !p.situations.includes(situation) && keep(p));
+    // The rest, grouped by who gets the first look, so one player's plays sit together.
+    const who = ['Kylan', 'Brian', 'Justin', 'Jaydon'];
+    const rest = plays.filter((p) => !p.situations.includes(situation) && keep(p))
+      .map((p, i) => ({ p, i })).sort((a, b) => who.indexOf(look1Name(a.p)) - who.indexOf(look1Name(b.p)) || a.i - b.i)
+      .map((x) => x.p);
     return { situation: mine, other: rest };
   }
 
@@ -264,23 +278,41 @@
     const left = -160, w = 320;
     const top = Math.round(sy(maxY) - (mini ? 30 : 44));
     // Name labels go under each player; one that would collide drops lower.
+    // Names stay normal size even in big mode (big mode enlarges the numbers and BLITZ).
+    const kn = 1;
     const nameSpots = [];
-    let bottom = Math.round(sy(P.qb.at[1]) + (mini ? 12 : 34 * k));
+    let bottom = Math.round(sy(P.qb.at[1]) + (mini ? 12 : 34 * kn));
     if (!mini) {
       const qx = sx(P.qb.at[0]), qy = sy(P.qb.at[1]);
-      const taken = [[qx - 40 * k, qy + 27 * k - 16 * k, 80 * k, 18 * k], [qx - 11, qy - 11, 22, 22]];
+      const taken = [[qx - 40 * kn, qy + 27 * kn - 16 * kn, 80 * kn, 18 * kn], [qx - 11, qy - 11, 22, 22]];
       for (const r of P.receivers) taken.push([sx(r.points[0][0]) - 11, sy(r.points[0][1]) - 11, 22, 22]);
       const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
-      for (const r of P.receivers) {
-        const nw = r.name.length * 9 * k + 4, h = 18 * k;
-        const y = sy(r.points[0][1]);
-        const x = Math.max(left + nw / 2 + 2, Math.min(left + w - nw / 2 - 2, sx(r.points[0][0]))); // keep inside the drawing
-        let spot = null;
-        for (const dy of [26, 46, 66, 86]) {
-          const ty = y + dy * k, rect = [x - nw / 2, ty - h + 3, nw, h];
-          if (!taken.some((t) => hit(t, rect))) { spot = { r, x, ty, rect }; break; }
+      // route lines, so a name beside a player never sits on someone's route
+      const lines = [];
+      for (const r of P.receivers) for (let i = 1; i < r.points.length; i++) lines.push([sx(r.points[i - 1][0]), sy(r.points[i - 1][1]), sx(r.points[i][0]), sy(r.points[i][1])]);
+      const onLine = (b) => lines.some(([x1, y1, x2, y2]) => {
+        for (let t = 0; t <= 1; t += 0.05) {
+          const px = x1 + (x2 - x1) * t, py = y1 + (y2 - y1) * t;
+          if (px > b[0] - 4 && px < b[0] + b[2] + 4 && py > b[1] - 4 && py < b[1] + b[3] + 4) return true;
         }
-        if (!spot) spot = { r, x, ty: y + 26 * k, rect: [x - nw / 2, y + 26 * k - h + 3, nw, h] };
+        return false;
+      });
+      for (const r of P.receivers) {
+        const nw = r.name.length * 9 * kn + 4, h = 18 * kn;
+        const y = sy(r.points[0][1]), dotX = sx(r.points[0][0]);
+        const out = dotX >= 0 ? 1 : -1;
+        const inside = (cx) => cx - nw / 2 >= left + 2 && cx + nw / 2 <= left + w - 2;
+        // Under the dot first; then beside it (outer side, inner side); only then lower down.
+        const cands = [[0, 26], [out * (nw / 2 + 16), 6 * kn], [-out * (nw / 2 + 16), 6 * kn], [0, 46], [0, 66], [0, 86]];
+        let spot = null;
+        for (const [dx, dy] of cands) {
+          const cx = dx ? dotX + dx : Math.max(left + nw / 2 + 2, Math.min(left + w - nw / 2 - 2, dotX)); // keep inside the drawing
+          if (dx && !inside(cx)) continue;
+          const ty = y + dy * (dx ? 1 : kn), rect = [cx - nw / 2, ty - h + 3, nw, h];
+          if (!taken.some((t) => hit(t, rect)) && !onLine(rect)) { spot = { r, x: cx, ty, rect }; break; }
+        }
+        const x = Math.max(left + nw / 2 + 2, Math.min(left + w - nw / 2 - 2, dotX));
+        if (!spot) spot = { r, x, ty: y + 26 * kn, rect: [x - nw / 2, y + 26 * kn - h + 3, nw, h] };
         taken.push(spot.rect);
         nameSpots.push(spot);
         bottom = Math.max(bottom, Math.round(spot.ty + 8));
@@ -445,13 +477,15 @@
       }
       // names under each player
       for (const { r, x, ty } of nameSpots) {
-        s += `<text x="${r1(x)}" y="${r1(ty)}" font-size="${18 * k}" font-weight="800" text-anchor="middle" paint-order="stroke" style="fill:${col(r.color)};stroke:${bg}" stroke-width="4">${esc(r.name)}</text>`;
+        s += `<text x="${r1(x)}" y="${r1(ty)}" font-size="${18 * kn}" font-weight="600" text-anchor="middle" paint-order="stroke" style="fill:${col(r.color)};stroke:${bg}" stroke-width="4">${esc(r.name)}</text>`;
       }
-      s += `<text x="${sx(P.qb.at[0])}" y="${sy(P.qb.at[1]) + 27 * k}" font-size="${17 * k}" font-weight="800" text-anchor="middle" style="fill:${ink}">${esc(P.qb.name)}</text>`;
+      s += `<text x="${sx(P.qb.at[0])}" y="${sy(P.qb.at[1]) + 27 * kn}" font-size="${17 * kn}" font-weight="600" text-anchor="middle" style="fill:${ink}">${esc(P.qb.name)}</text>`;
     }
-    // big labels that would sit on a route: fall back to normal size
-    if (k > 1 && !opts.noFallback && layout.some((l) => l.clear < 0)) return renderPlaySVG(prepared, Object.assign({}, opts, { big: false }));
+    // big labels that would sit on a route, or a name pushed away from its player: fall back to normal size
+    const farName = nameSpots.some(({ r, x, ty }) => Math.hypot(x - sx(r.points[0][0]), ty - 6 * kn - sy(r.points[0][1])) > 60);
+    if (k > 1 && !opts.noFallback && (farName || layout.some((l) => l.clear < 0))) return renderPlaySVG(prepared, Object.assign({}, opts, { big: false }));
     renderPlaySVG.layout = layout; // label clearances, for tests
+    renderPlaySVG.names = nameSpots.map(({ r, x, ty }) => ({ name: r.name, x, y: ty - 6 * kn, dotX: sx(r.points[0][0]), dotY: sy(r.points[0][1]) })); // for tests
     return s + '</svg>';
   }
 

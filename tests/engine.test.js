@@ -237,3 +237,69 @@ test('page has noindex and no outside resources', () => {
   assert.match(html, /<meta name="robots" content="noindex/);
   assert.ok(!/https?:\/\//.test(html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')), 'no outside URLs');
 });
+
+test('formations: every play uses a known formation and players start apart', () => {
+  for (const p of PLAYS) assert.ok(!p.formation || CONFIG.formations[p.formation], `${p.id} formation ${p.formation}`);
+  for (const [name, f] of Object.entries(CONFIG.formations)) {
+    assert.deepEqual(Object.keys(f.starts).sort(), ['S', 'T', 'X', 'Z'], name);
+    const pts = [[0, -5], ...Object.values(f.starts)];
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      assert.ok(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) >= 3, `${name}: two players start too close`);
+    }
+  }
+});
+
+test('formation name shows on the play and swaps left/right when flipped', () => {
+  const trips = PLAYS.find((p) => p.formation === 'trips');
+  assert.equal(E.preparePlay(trips, DEF, {}).formation, 'Trips right');
+  assert.equal(E.preparePlay(trips, DEF, { flipped: true }).formation, 'Trips left');
+  assert.equal(E.preparePlay(PLAYS.find((p) => !p.formation), DEF, {}).formation, 'Base');
+});
+
+test('routes start from the formation spots', () => {
+  for (const p of PLAYS) {
+    const P = E.preparePlay(p, DEF, {});
+    const starts = E.startsFor(p);
+    for (const r of P.receivers) assert.deepEqual(r.points[0], starts[r.role], `${p.id} ${r.role}`);
+  }
+});
+
+test('player names in the drawing never overlap each other', () => {
+  for (const p of PLAYS) for (const flipped of [false, true]) {
+    const svg = E.renderPlaySVG(E.preparePlay(p, DEF, { flipped }));
+    const names = [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>(Kylan|Brian|Justin|Jaydon|Alfonso)<\/text>/g)]
+      .map((m) => ({ x: +m[1], y: +m[2], w: m[3].length * 9 + 4 }));
+    for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+      const a = names[i], b = names[j];
+      const apart = Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= 17;
+      assert.ok(apart, `${p.id}${flipped ? ' flipped' : ''}: names overlap`);
+    }
+  }
+});
+
+test('full book: every situation fills three cards for every matchup and doubling', () => {
+  for (const s of CONFIG.situations) for (const onK of CONFIG.movers) for (const onB of CONFIG.movers) {
+    if (onK === onB) continue;
+    for (const dbl of CONFIG.doubling) {
+      const cards = E.suggest(s.id, { onKylan: onK, onBrian: onB }, dbl, false, []);
+      assert.equal(cards.length, 3, `${s.id} ${onK}/${onB} ${dbl}`);
+      assert.equal(new Set(cards.map((c) => c.play.id)).size, 3);
+    }
+  }
+});
+
+test('the book has 31 plays with at least 10 for each situation', () => {
+  assert.equal(PLAYS.length, 31);
+  for (const s of CONFIG.situations) assert.ok(PLAYS.filter((p) => p.situations.includes(s.id)).length >= 10, s.id);
+});
+
+test('each player name sits next to its own player, never down by the QB', () => {
+  for (const p of PLAYS) for (const flipped of [false, true]) for (const big of [false, true]) {
+    E.renderPlaySVG(E.preparePlay(p, DEF, { flipped }), { big }); // big falls back to normal when names don't fit
+    assert.equal(E.renderPlaySVG.names.length, 4, p.id);
+    for (const n of E.renderPlaySVG.names) {
+      const d = Math.hypot(n.x - n.dotX, n.y - n.dotY);
+      assert.ok(d <= 60, `${p.id}${flipped ? ' flipped' : ''}${big ? ' big' : ''}: ${n.name}'s name is ${d.toFixed(0)} from the dot`);
+    }
+  }
+});
