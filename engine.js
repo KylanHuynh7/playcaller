@@ -1,0 +1,405 @@
+/* Winter Bowl play selector: rules, tables, plays, scoring and drawing.
+   Shared by the page (window.Engine) and the tests (require). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Engine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ---- Game rules: edit here if the rules change ----
+  const CONFIG = {
+    players: 5,
+    downs: 4,
+    firstDownYards: 20,
+    mississippi: 5,          // seconds the QB has to throw
+    qbRuns: false,
+    spyBlitz: 'once per four sets of downs',
+    field: { xMin: -15, xMax: 15, yMin: -2, yMax: 26 },
+    goalBackLine: 10,        // back of the end zone on goal line plays
+    roles: ['X', 'S', 'Z', 'T'],
+    qb: 'Alfonso',
+    names: { X: 'Kylan', S: 'Justin', Z: 'Brian', T: 'Jaydon' },
+    starts: { QB: [0, -5], X: [-12, 0], S: [6, -1], Z: [12, 0], T: [-2, -1] },
+    locked: { Justin: 'Joe', Jaydon: 'Ryan' },
+    movers: ['Danny', 'Victor', 'Jason'],
+    defaultMatchups: { onKylan: 'Danny', onBrian: 'Victor' }, // leftover is the spy
+    recentWindow: 3,
+    recentPenalty: 3,
+    situations: [
+      { id: 'first', label: 'First down', sub: '' },
+      { id: 'short', label: 'Short', sub: '1-5 yds' },
+      { id: 'medium', label: 'Medium', sub: '6-12 yds' },
+      { id: 'long', label: 'Long', sub: '13+ yds' },
+      { id: 'goal', label: 'Goal line', sub: 'inside 10' },
+    ],
+    doubling: ['nobody', 'Brian', 'Kylan', 'both'],
+  };
+
+  // ---- Estimates, easy to edit. Order: quick, cross, curl, double, deep ----
+  const TYPES = ['quick', 'cross', 'curl', 'double', 'deep'];
+  const FIT = { Kylan: [1, 1, 2, 1, 1], Brian: [1, 2, 0, 1, 2], Justin: [2, 0, 1, 0, -1], Jaydon: [1, 0, 2, 0, -1] };
+  const EDGE = { Danny: [1, 2, 1, 1, 2], Victor: [0, 1, 0, -1, -1], Joe: [2, 1, 0, 1, 1], Ryan: [1, 1, 1, 2, -1], Jason: [0, -1, 0, 0, -1] };
+  const THROW_BONUS = { easy: 0.5, medium: 0, hard: -1 };
+
+  // ---- Playbook ----
+  const PLAYS = [
+    {"id":"dig","name":"Kylan Dig","situations":["first","medium"],"throw":"medium","reads":[{"role":"X","type":"cross"},{"role":"T","type":"curl"},{"role":"S","type":"quick"}],"hot":"T","tip":"{spy} stays short. Throw over him to Kylan.","routes":{"X":[[-12,12],[3,12]],"S":[[6,5],[12,5]],"Z":[[12,24]],"T":[[-4,5]]},"fakeBlock":1,"jobs":{"X":"Run 12 yards, cut inside, cross behind {spy}.","S":"Run 5 yards, break to the sideline.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then turn around at 5 yards."},"core":true,"nearSpy":false},
+    {"id":"comeback","name":"Kylan Comeback","situations":["short","medium"],"throw":"medium","reads":[{"role":"X","type":"curl"},{"role":"T","type":"quick"},{"role":"S","type":"curl"}],"hot":"T","tip":"Throw to the sideline. Only Kylan can reach it.","routes":{"X":[[-12,11],[-13.5,8]],"S":[[7,6]],"Z":[[12,10],[4,21]],"T":[[-5,0.5],[-10,2.5]]},"fakeBlock":1,"jobs":{"X":"Run 11 yards hard, stop, come back to the sideline.","S":"Run 6 yards, turn around.","Z":"Run 10 yards, then angle deep to the middle.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"outup","name":"Kylan Out and Up","situations":["first","long"],"throw":"easy","reads":[{"role":"X","type":"double"},{"role":"Z","type":"cross"},{"role":"T","type":"curl"}],"hot":"T","tip":"Pump the out, then throw far. Long is better than short.","routes":{"X":[[-12,6],[-14,7],[-14,24]],"S":[[6,5],[12,5]],"Z":[[12,11],[-2,14]],"T":[[-4,5]]},"fakeBlock":1,"jobs":{"X":"Run 6 yards, fake the out, then sprint deep.","S":"Run 5 yards, break to the sideline.","Z":"Run 11 yards, cross the middle behind {spy}.","T":"Fake block, then turn around at 5 yards."},"core":true,"nearSpy":false},
+    {"id":"go","name":"Kylan Go","situations":["long"],"throw":"easy","reads":[{"role":"X","type":"deep"},{"role":"Z","type":"cross"},{"role":"T","type":"curl"}],"hot":"T","tip":"Kylan is alone on the left. Air it out.","routes":{"X":[[-12,25]],"S":[[7,7]],"Z":[[12,14],[2,16]],"T":[[-4,5]]},"fakeBlock":1,"jobs":{"X":"Sprint straight down the sideline.","S":"Run 7 yards, turn around.","Z":"Run 14 yards, cut inside, pull defenders your way.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
+    {"id":"xpost","name":"Kylan Post","situations":["first","long"],"throw":"easy","reads":[{"role":"X","type":"deep"},{"role":"Z","type":"curl"},{"role":"T","type":"curl"}],"hot":"T","tip":"Deep middle is open. Throw it far and let Kylan run to it.","routes":{"X":[[-12,10],[-2,25]],"S":[[7,6]],"Z":[[12,11],[13.5,8]],"T":[[-5,5]]},"fakeBlock":1,"jobs":{"X":"Run 10 yards, then angle deep to the middle.","S":"Run 6 yards, turn around.","Z":"Run 11 yards hard, stop, come back to the sideline.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
+    {"id":"slants","name":"Kylan Slant","situations":["short","goal"],"throw":"medium","reads":[{"role":"X","type":"quick"},{"role":"T","type":"quick"},{"role":"Z","type":"quick"}],"hot":"T","tip":"{onKylan} inside? Throw Jaydon in the flat.","routes":{"X":[[-12,3],[-6,8]],"S":[[9,2],[14,3]],"Z":[[12,4],[5,9]],"T":[[-5,0.5],[-10,2]]},"fakeBlock":1,"jobs":{"X":"Run 3 yards, cut inside fast.","S":"Run to the right flat.","Z":"Run 4 yards, cut inside.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"whip","name":"Kylan Whip","situations":["short","goal"],"throw":"medium","reads":[{"role":"X","type":"double"},{"role":"Z","type":"cross"},{"role":"S","type":"quick"}],"hot":"S","tip":"Fake the slant, break back out. Throw to the sideline.","routes":{"X":[[-12,3],[-9,5],[-14,5]],"S":[[9,1],[13,2]],"Z":[[12,9],[-3,9]],"T":[[-3,5]]},"fakeBlock":1,"jobs":{"X":"Fake the slant, then break back to the sideline.","S":"Run to the right flat.","Z":"Run 9 yards, cross the middle.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
+    {"id":"mesh","name":"Brian Crosser","situations":["short","medium"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"X","type":"cross"},{"role":"T","type":"curl"}],"hot":"Z","tip":"Lead Brian left, past {spy}. He and Kylan pass with no contact.","routes":{"X":[[-8,9],[9,9]],"S":[[6,10],[12,17]],"Z":[[9,2],[-10,3]],"T":[[-3,6]]},"fakeBlock":1,"jobs":{"X":"Cross the field at 9 yards, behind Brian.","S":"Run 10 yards, then angle to the corner.","Z":"Cross the field at 3 yards. Keep running.","T":"Fake block, then turn around at 6 yards."},"core":false,"nearSpy":true},
+    {"id":"deepcross","name":"Brian Deep Cross","situations":["first","long"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"X","type":"deep"},{"role":"T","type":"curl"}],"hot":"T","tip":"Brian runs away from {onBrian}. Throw it ahead of him.","routes":{"X":[[-12,25]],"S":[[6,4],[12,4]],"Z":[[12,8],[-8,17]],"T":[[-4,5]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Clear out the left side.","S":"Run 4 yards, break to the sideline.","Z":"Run 8 yards, then cross deep to the left.","T":"Fake block, then turn around at 5 yards."},"core":true,"nearSpy":false},
+    {"id":"bdig","name":"Brian Dig","situations":["first","medium"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"S","type":"quick"},{"role":"T","type":"quick"}],"hot":"T","tip":"Wait for Brian to clear {spy}, then throw over the middle.","routes":{"X":[[-12,24]],"S":[[6,5],[13,5]],"Z":[[12,11],[-3,11]],"T":[[-5,0.5],[-10,2.5]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 5 yards, break to the sideline.","Z":"Run 11 yards, cut inside, cross behind {spy}.","T":"Fake block, then run to the left flat."},"core":true,"nearSpy":false},
+    {"id":"post","name":"Brian Post","situations":["first","long"],"throw":"easy","reads":[{"role":"Z","type":"deep"},{"role":"X","type":"curl"},{"role":"T","type":"curl"}],"hot":"T","tip":"Deep middle is open. Throw it far and let Brian run to it.","routes":{"X":[[-12,11],[-13.5,8]],"S":[[6,5],[13,5]],"Z":[[12,10],[2,25]],"T":[[-4,5]]},"fakeBlock":1,"jobs":{"X":"Run 11 yards hard, stop, come back to the sideline.","S":"Run 5 yards, break to the sideline.","Z":"Run 10 yards, then angle deep to the middle.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
+    {"id":"stopgo","name":"Brian Stop and Go","situations":["first","long"],"throw":"easy","reads":[{"role":"Z","type":"double"},{"role":"X","type":"cross"},{"role":"T","type":"curl"}],"hot":"T","tip":"Pump when Brian stops, then throw deep down the sideline.","routes":{"X":[[-12,12],[2,12]],"S":[[5,6]],"Z":[[12,6],[11,5],[13.5,8],[13.5,25]],"T":[[-5,5]]},"fakeBlock":1,"jobs":{"X":"Run 12 yards, cut inside.","S":"Run 6 yards, turn around.","Z":"Run 6 yards, stop, then sprint deep outside.","T":"Fake block, then turn around at 5 yards."},"core":false,"nearSpy":false},
+    {"id":"bslant","name":"Brian Slant","situations":["short","goal"],"throw":"medium","reads":[{"role":"Z","type":"quick"},{"role":"S","type":"quick"},{"role":"X","type":"quick"}],"hot":"S","tip":"{onBrian} inside? Throw Justin in the flat.","routes":{"X":[[-12,4],[-14,9]],"S":[[9,1],[14,2]],"Z":[[12,3],[5,8]],"T":[[-5,0.5],[-10,2]]},"fakeBlock":1,"jobs":{"X":"Run to the back corner.","S":"Run to the right flat.","Z":"Run 3 yards, cut inside fast.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"backline","name":"Brian Back Line","situations":["goal"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"T","type":"quick"},{"role":"S","type":"quick"}],"hot":"T","tip":"Brian runs along the back line. Throw it in front of him.","routes":{"X":[[-12,5],[-14,5]],"S":[[9,1],[13,2]],"Z":[[12,9],[-8,9]],"T":[[-5,0.5],[-9,2]]},"fakeBlock":1,"jobs":{"X":"Run 5 yards, break to the sideline.","S":"Run to the right flat.","Z":"Run 9 yards, cut inside along the back line.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"quickout","name":"Justin Quick Out","situations":["short","goal"],"throw":"easy","reads":[{"role":"S","type":"quick"},{"role":"T","type":"curl"},{"role":"X","type":"quick"}],"hot":"S","tip":"Joe looks closer than he is. Throw low and outside.","routes":{"X":[[-12,3],[-6,9]],"S":[[6,5],[12,5]],"Z":[[12,22]],"T":[[-3,5]]},"fakeBlock":1,"jobs":{"X":"Run 3 yards, cut inside.","S":"Run 5 yards, break to the sideline. Ball comes fast.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then turn around at 5 yards."},"core":true,"nearSpy":false},
+    {"id":"flood","name":"Justin Flood","situations":["first","medium","long"],"throw":"medium","reads":[{"role":"S","type":"cross"},{"role":"T","type":"quick"},{"role":"Z","type":"deep"}],"hot":"T","tip":"Look right only. Throw to whichever depth is open.","routes":{"X":[[-12,7],[-2,15]],"S":[[6,10],[13,10]],"Z":[[12,24]],"T":[[3,0.5],[9,2]]},"fakeBlock":1,"jobs":{"X":"Run 7 yards, then angle to the middle.","S":"Run 10 yards, break to the sideline.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then cross to the right flat."},"core":true,"nearSpy":false},
+    {"id":"sit","name":"Justin Sit","situations":["first","medium","long"],"throw":"easy","reads":[{"role":"S","type":"curl"},{"role":"Z","type":"cross"},{"role":"T","type":"quick"}],"hot":"T","tip":"Justin stops and turns. Hit him in the chest.","routes":{"X":[[-12,24]],"S":[[7,9],[8,8]],"Z":[[12,14],[-4,17]],"T":[[-5,0.5],[-10,2.5]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 9 yards, stop, turn around.","Z":"Run 14 yards, then cross deep to the left.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"jwhip","name":"Justin Whip","situations":["short","goal"],"throw":"medium","reads":[{"role":"S","type":"double"},{"role":"Z","type":"cross"},{"role":"T","type":"quick"}],"hot":"T","tip":"Justin fakes inside, then breaks out. Lead him to the sideline.","routes":{"X":[[-12,4],[-14,9]],"S":[[6,3],[5,4.5],[13,5]],"Z":[[12,9],[-4,9]],"T":[[-5,0.5],[-10,2]]},"fakeBlock":1,"jobs":{"X":"Run to the back corner.","S":"Fake inside, then break to the sideline.","Z":"Run 9 yards, cut inside along the back line.","T":"Fake block, then run to the left flat."},"core":false,"nearSpy":false},
+    {"id":"leak","name":"Jaydon Leak","situations":["first","short","medium"],"throw":"easy","reads":[{"role":"T","type":"double"},{"role":"S","type":"quick"},{"role":"X","type":"deep"}],"hot":"S","tip":"Jaydon sells the block, then leaks left. Fire it in hard.","routes":{"X":[[-12,24]],"S":[[6,5],[13,5]],"Z":[[12,24]],"T":[[-5,1],[-9,4]]},"fakeBlock":2,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 5 yards, break to the sideline.","Z":"Sprint deep. Take {onBrian} with you.","T":"Hold the block for 2 seconds, then leak left."},"core":true,"nearSpy":false},
+    {"id":"pop","name":"Jaydon Pop","situations":["short","goal"],"throw":"easy","reads":[{"role":"T","type":"curl"},{"role":"S","type":"quick"},{"role":"X","type":"quick"}],"hot":"T","tip":"Best when you expect a blitz. Jaydon sits where {spy} was.","routes":{"X":[[-12,4],[-14,9]],"S":[[6,5],[12,5]],"Z":[[12,22]],"T":[[-3,5]]},"fakeBlock":1,"jobs":{"X":"Run to the back corner.","S":"Run 5 yards, break to the sideline.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then turn around at 5 yards."},"core":true,"nearSpy":true},
+    {"id":"drag","name":"Jaydon Drag","situations":["medium"],"throw":"medium","reads":[{"role":"T","type":"quick"},{"role":"Z","type":"deep"},{"role":"S","type":"deep"}],"hot":"T","tip":"Everyone clears out. Jaydon catches it and runs right.","routes":{"X":[[-12,12],[-2,14]],"S":[[6,20]],"Z":[[12,24]],"T":[[3,1],[11,3]]},"fakeBlock":1,"jobs":{"X":"Run 12 yards, cut inside. Clear out.","S":"Sprint straight up the field. Clear out.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then run right, short and flat."},"core":false,"nearSpy":true},
+    {"id":"hook","name":"Jaydon Hook","situations":["long"],"throw":"medium","reads":[{"role":"T","type":"curl"},{"role":"S","type":"cross"},{"role":"Z","type":"deep"}],"hot":"T","tip":"Everyone clears out. Hit Jaydon and let him run.","routes":{"X":[[-12,24]],"S":[[6,10],[13,10]],"Z":[[12,12],[2,24]],"T":[[-6,1],[-6,6]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Run 10 yards, break to the sideline.","Z":"Run 12 yards, then angle deep to the middle.","T":"Fake block, slide left, turn around at 6 yards."},"core":false,"nearSpy":false}
+  ];
+
+  // ---- Matchups ----
+  function spyOf(m) {
+    return CONFIG.movers.find((d) => d !== m.onKylan && d !== m.onBrian);
+  }
+  function guards(m) {
+    return { Kylan: m.onKylan, Brian: m.onBrian, Justin: CONFIG.locked.Justin, Jaydon: CONFIG.locked.Jaydon };
+  }
+  // Pick a defender for Kylan or Brian. Picking the one already on the other swaps them.
+  function setMatchup(m, slot, defender) {
+    const other = slot === 'onKylan' ? 'onBrian' : 'onKylan';
+    const next = { onKylan: m.onKylan, onBrian: m.onBrian };
+    if (next[other] === defender) next[other] = next[slot];
+    next[slot] = defender;
+    return next;
+  }
+  function validMatchups(m) {
+    return !!m && CONFIG.movers.includes(m.onKylan) && CONFIG.movers.includes(m.onBrian) && m.onKylan !== m.onBrian;
+  }
+
+  // ---- Scoring ----
+  const look1Name = (p) => CONFIG.names[p.reads[0].role];
+  function readValue(read, m) {
+    const who = CONFIG.names[read.role];
+    const i = TYPES.indexOf(read.type);
+    return FIT[who][i] + EDGE[guards(m)[who]][i];
+  }
+  function score(play, m, recent) {
+    let s = readValue(play.reads[0], m) + 0.5 * readValue(play.reads[1], m);
+    const l = look1Name(play);
+    if (l === 'Kylan' || l === 'Brian') s += 1;
+    s += THROW_BONUS[play.throw] || 0;
+    if (play.nearSpy) s -= 1;
+    if ((recent || []).slice(-CONFIG.recentWindow).includes(play.id)) s -= CONFIG.recentPenalty;
+    return s;
+  }
+
+  const SLOTS = {
+    nobody: [['Brian'], ['Kylan'], ['Justin', 'Jaydon']],
+    Brian: [['Kylan'], ['Justin'], ['Jaydon']],
+    Kylan: [['Brian'], ['Justin'], ['Jaydon']],
+    both: [['Justin'], ['Jaydon'], ['Justin', 'Jaydon']],
+  };
+  const DOUBLED = { nobody: [], Brian: ['Brian'], Kylan: ['Kylan'], both: ['Kylan', 'Brian'] };
+  const STARS = ['Kylan', 'Brian'];
+  const SPREAD = ['Justin', 'Jaydon'];
+
+  function candidates(situation, m, core, recent) {
+    return PLAYS.filter((p) => p.situations.includes(situation) && (!core || p.core))
+      .map((p, i) => ({ play: p, score: score(p, m, recent), look1: look1Name(p), order: i }));
+  }
+
+  // recent: array of play ids, oldest first.
+  function suggest(situation, m, doubling, core, recent) {
+    recent = recent || [];
+    doubling = SLOTS[doubling] ? doubling : 'nobody';
+    const c = candidates(situation, m, core, recent);
+    const used = new Set();
+    const best = (ok) => {
+      let b = null;
+      for (const x of c) if (!used.has(x.play.id) && ok(x) && (!b || x.score > b.score)) b = x;
+      return b;
+    };
+    const out = [];
+    for (const who of SLOTS[doubling]) {
+      const b = best((x) => who.includes(x.look1)) ||
+        best((x) => !DOUBLED[doubling].includes(x.look1)) ||
+        best(() => true);
+      if (b) { used.add(b.play.id); out.push(b); }
+    }
+    out.sort((a, b) => b.score - a.score || a.order - b.order);
+
+    // Spread it: the last three calls all went to Kylan or Brian first.
+    const last = recent.slice(-3);
+    const byId = (id) => PLAYS.find((p) => p.id === id);
+    if (last.length === 3 && last.every((id) => byId(id) && STARS.includes(look1Name(byId(id))))) {
+      let idx = out.findIndex((x) => SPREAD.includes(x.look1));
+      if (idx === -1) {
+        const b = best((x) => SPREAD.includes(x.look1));
+        if (b) { if (out.length >= 3) out.pop(); out.push(b); idx = out.length - 1; }
+      }
+      if (idx !== -1) {
+        const [s] = out.splice(idx, 1);
+        out.unshift(Object.assign({}, s, { spread: true }));
+      }
+    }
+    return out;
+  }
+
+  // Situation's plays first (best score first), then the rest in list order.
+  function showAll(situation, m, core, recent, player) {
+    const keep = (p) => (!core || p.core) && (!player || look1Name(p) === player);
+    const mine = PLAYS.filter((p) => p.situations.includes(situation) && keep(p))
+      .map((p, i) => ({ play: p, score: score(p, m, recent), order: i }))
+      .sort((a, b) => b.score - a.score || a.order - b.order)
+      .map((x) => x.play);
+    const rest = PLAYS.filter((p) => !p.situations.includes(situation) && keep(p));
+    return { situation: mine, other: rest };
+  }
+
+  // ---- Text ----
+  function fillPlaceholders(text, m) {
+    const vals = { spy: spyOf(m), onKylan: m.onKylan, onBrian: m.onBrian };
+    return text.replace(/\{(\w+)\}/g, (all, k) => (k in vals ? vals[k] : all));
+  }
+  function swapSides(text) {
+    const map = { left: 'right', right: 'left' };
+    return text.replace(/\b(left|right)\b/gi, (w) => {
+      const r = map[w.toLowerCase()];
+      if (w === w.toUpperCase()) return r.toUpperCase();
+      if (w[0] === w[0].toUpperCase()) return r[0].toUpperCase() + r.slice(1);
+      return r;
+    });
+  }
+
+  // ---- Geometry ----
+  // Stop a path where it first crosses the back line.
+  function clipPath(pts, maxY) {
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (b[1] <= maxY) { out.push(b); continue; }
+      if (a[1] < maxY) {
+        const t = (maxY - a[1]) / (b[1] - a[1]);
+        out.push([a[0] + t * (b[0] - a[0]), maxY]);
+      }
+      break;
+    }
+    return out;
+  }
+
+  // Everything the screen needs for one play, with names, flip and clipping applied.
+  function preparePlay(play, m, opts) {
+    opts = opts || {};
+    const flip = !!opts.flipped;
+    const goal = opts.situation === 'goal' || (opts.situation == null && play.situations.length === 1 && play.situations[0] === 'goal');
+    const fx = (p) => [flip ? -p[0] : p[0], p[1]];
+    const text = (t) => { const f = fillPlaceholders(t, m); return flip ? swapSides(f) : f; };
+    const lookOf = {};
+    play.reads.forEach((r, i) => { lookOf[r.role] = i + 1; });
+    const receivers = CONFIG.roles.map((role) => {
+      let pts = [CONFIG.starts[role]].concat(play.routes[role]).map(fx);
+      if (goal) pts = clipPath(pts, CONFIG.goalBackLine);
+      return {
+        role, name: CONFIG.names[role], color: role, look: lookOf[role] || 0,
+        hot: play.hot === role, points: pts, job: text(play.jobs[role]),
+        fake: role === 'T' ? play.fakeBlock : 0,
+      };
+    }).sort((a, b) => a.points[0][0] - b.points[0][0]);
+    return {
+      id: play.id, name: flip ? swapSides(play.name) : play.name, tip: text(play.tip),
+      qb: { name: CONFIG.qb, at: fx(CONFIG.starts.QB) }, receivers, goal, flipped: flip,
+    };
+  }
+
+  // ---- Drawing (SVG string) ----
+  const COLORS = { X: '#6cb4ff', S: '#ffa64d', Z: '#c9a3ff', T: '#2ee6c0' }; // fallbacks for standalone SVG
+  const U = 10; // svg units per yard
+  const sx = (x) => x * U, sy = (y) => -y * U;
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // distance from point to segment
+  function segDist(px, py, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const L = dx * dx + dy * dy;
+    let t = L ? ((px - a[0]) * dx + (py - a[1]) * dy) / L : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+  }
+
+  function renderPlaySVG(prepared, opts) {
+    opts = opts || {};
+    const mini = !!opts.mini;
+    const P = prepared;
+    const yU = P.goal ? 17 : U;           // stretch depth on goal line plays so they fill the space
+    const sy = (y) => -y * yU;
+    const layout = [];
+    const maxY = Math.max(P.goal ? CONFIG.goalBackLine : 0, ...P.receivers.flatMap((r) => r.points.map((p) => p[1])));
+    const left = -160, w = 320;
+    const top = Math.round(sy(maxY) - (mini ? 30 : 44));
+    const bottom = Math.round(sy(CONFIG.starts.QB[1]) + (mini ? 12 : 34));
+    const h = bottom - top;
+    const col = (role) => `var(--c${role}, ${COLORS[role]})`;
+    const ink = 'var(--ink, #fff)', bg = 'var(--bg, #000)', grid = 'var(--grid, #666)', yard = 'var(--yard, #a6a6a6)';
+    const blitz = 'var(--blitz, #ff7070)';
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${w} ${h}" role="img" aria-label="${esc(P.name)} route drawing" class="play-svg${mini ? ' mini' : ''}" preserveAspectRatio="xMidYMid meet">`;
+
+    // Things labels should stay clear of: [segment a, segment b, half width]
+    const obs = [];
+    const addRect = (x, y, rw, rh) => {
+      const c = [[x, y], [x + rw, y], [x + rw, y + rh], [x, y + rh]];
+      for (let i = 0; i < 4; i++) obs.push([c[i], c[(i + 1) % 4], 0]);
+      obs.push([[x, y + rh / 2], [x + rw, y + rh / 2], rh / 2]);
+    };
+    const addCircle = (x, y, rad) => obs.push([[x, y], [x, y], rad]);
+    const clearAt = (x, y) => { let m = Infinity; for (const [a, b, hw] of obs) m = Math.min(m, segDist(x, y, a, b) - hw); return m; };
+    const inView = (x, y, pad) => x - pad >= left && x + pad <= left + w && y - pad >= top && y + pad <= -4;
+    const clearCircle = (x, y, rad) => {
+      if (!inView(x, y, rad + 1)) return -Infinity;
+      let m = clearAt(x, y) - rad;
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; m = Math.min(m, clearAt(x + rad * Math.cos(a), y + rad * Math.sin(a))); }
+      return m;
+    };
+    const clearRect = (x, y, rw, rh) => {
+      if (x < left || x + rw > left + w || y < top || y + rh > -4) return -Infinity;
+      let m = Infinity;
+      for (let fx = 0; fx <= 1.001; fx += 0.125) for (const fy of [0, 0.5, 1]) m = Math.min(m, clearAt(x + fx * rw, y + fy * rh));
+      return m;
+    };
+    // best = clearest, then closest to its anchor
+    const pick = (cands, score) => {
+      let best = null, bs = -Infinity, bc = 0;
+      // any spot with real clearance: take the nearest; otherwise the clearest
+      const scored = cands.map((c, i) => [c, score(c), i]);
+      const ok = scored.filter((x) => x[1] >= 4).sort((a, b) => (a[0][2] || 0) - (b[0][2] || 0) || a[2] - b[2]);
+      if (ok.length) return [ok[0][0], ok[0][1]];
+      for (const [c, cl] of scored) if (cl > bs) { bs = cl; best = c; bc = cl; }
+      return [best, bc];
+    };
+
+    // yard lines and numbers
+    for (const y of [5, 10, 15, 20, 25]) {
+      if (sy(y) < top + 8) continue;
+      s += `<line x1="-150" x2="150" y1="${sy(y)}" y2="${sy(y)}" style="stroke:${grid}" stroke-width="${mini ? 1.5 : 1.2}"/>`;
+      if (!mini) { s += `<text x="-158" y="${sy(y) - 3}" font-size="15" font-weight="700" style="fill:${yard}">${y}</text>`; addRect(-158, sy(y) - 15, 18, 14); }
+    }
+    if (P.goal) {
+      s += `<line x1="-150" x2="150" y1="${sy(CONFIG.goalBackLine)}" y2="${sy(CONFIG.goalBackLine)}" style="stroke:${ink}" stroke-width="4" stroke-dasharray="12 7"/>`;
+    }
+    s += `<line x1="-155" x2="155" y1="0" y2="0" style="stroke:${ink}" stroke-width="3"/>`;
+    obs.push([[-155, 0], [155, 0], 2]);
+    if (P.goal) obs.push([[-150, sy(CONFIG.goalBackLine)], [150, sy(CONFIG.goalBackLine)], 3]);
+
+    // routes: thinner first so the first look sits on top
+    const order = P.receivers.slice().sort((a, b) => (a.look === 1) - (b.look === 1));
+    const marks = [];
+    for (const r of order) {
+      const sw = r.look === 1 ? (mini ? 14 : 10) : (mini ? 7 : 5);
+      const pts = r.points.map((p) => [sx(p[0]), sy(p[1])]);
+      const n = pts.length;
+      const [ax, ay] = pts[n - 2], [bx, by] = pts[n - 1];
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      const ux = (bx - ax) / len, uy = (by - ay) / len;
+      const head = Math.min(sw * 2.4 + 6, Math.max(12, len * 0.75)); // short last legs get a smaller head
+      const tail = pts.slice(0, -1).concat([[bx - ux * head * 0.6, by - uy * head * 0.6]]);
+      s += `<polyline points="${tail.map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ')}" fill="none" style="stroke:${col(r.color)}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      const px = -uy, py = ux, hw = head * 0.55;
+      s += `<polygon points="${r1(bx)},${r1(by)} ${r1(bx - ux * head + px * hw)},${r1(by - uy * head + py * hw)} ${r1(bx - ux * head - px * hw)},${r1(by - uy * head - py * hw)}" style="fill:${col(r.color)}"/>`;
+      for (let i = 1; i < n; i++) obs.push([pts[i - 1], pts[i], sw / 2 + 2]);
+      obs.push([[bx - ux * head + px * hw, by - uy * head + py * hw], [bx - ux * head - px * hw, by - uy * head - py * hw], 2]);
+      if (r.look) marks.push({ r, bx, by, ux, uy });
+    }
+    // fake block bar in front of Jaydon
+    const T = P.receivers.find((r) => r.role === 'T');
+    if (T && T.fake) {
+      const [tx, ty] = [sx(T.points[0][0]), sy(T.points[0][1])];
+      s += `<rect x="${r1(tx - 22)}" y="${r1(ty - 20)}" width="44" height="${mini ? 10 : 8}" rx="2" style="fill:${col('T')}"/>`;
+      addRect(tx - 22, ty - 20, 44, 8);
+    }
+    // start dots
+    for (const r of P.receivers) {
+      const [x, y] = [sx(r.points[0][0]), sy(r.points[0][1])];
+      s += `<circle cx="${x}" cy="${y}" r="${mini ? 9 : 8}" style="fill:${col(r.color)}"/>`;
+      addCircle(x, y, 9);
+      if (!mini) addRect(x - r.name.length * 6, y + 10, r.name.length * 12, 20);
+    }
+    s += `<circle cx="${sx(P.qb.at[0])}" cy="${sy(P.qb.at[1])}" r="${mini ? 10 : 9}" style="fill:${ink}"/>`;
+
+    // look numbers, placed where they are clearest of routes.
+    // The blitz throw's number carries BLITZ in one pill, so the two never separate.
+    const R = mini ? 22 : 16, BW = 60;
+    marks.sort((a, b) => a.r.look - b.r.look);
+    for (const m of marks) {
+      const { r, bx, by, ux, uy } = m;
+      const pill = r.hot && !mini;
+      const cands = [[bx + ux * (R + 6), by + uy * (R + 6), R + 6]];
+      for (const d of [R + 6, R + 12, R + 20, R + 30, R + 42, R + 56, R + 72, R + 90]) for (let k = 0; k < 24; k++) {
+        const a = k * Math.PI / 12;
+        cands.push([bx + d * Math.cos(a), by + d * Math.sin(a), d]);
+      }
+      let cx, cy, cl, side = 1;
+      if (pill) {
+        // side 1: BLITZ to the right of the number; -1: to the left
+        const pc = [];
+        for (const c of cands) pc.push([c[0], c[1], c[2], 1], [c[0], c[1], c[2], -1]);
+        const box = (c) => (c[3] === 1 ? [c[0] - R, c[1] - R, 2 * R + BW, 2 * R] : [c[0] - R - BW, c[1] - R, 2 * R + BW, 2 * R]);
+        let best;
+        [best, cl] = pick(pc, (c) => clearRect(...box(c)));
+        [cx, cy, , side] = best;
+        const [x, y, w2, h2] = box(best);
+        addRect(x - 2, y - 2, w2 + 4, h2 + 4);
+        s += `<rect x="${r1(x)}" y="${r1(y)}" width="${w2}" height="${h2}" rx="${R}" style="fill:${bg};stroke:${blitz}" stroke-width="3"/>`;
+        s += `<text x="${r1(side === 1 ? cx + R + BW / 2 - 2 : cx - R - BW / 2 + 2)}" y="${r1(cy + 6)}" font-size="16" font-weight="800" text-anchor="middle" letter-spacing="0.5" style="fill:${blitz}">BLITZ</text>`;
+      } else {
+        let best;
+        [best, cl] = pick(cands, (c) => clearCircle(c[0], c[1], R));
+        [cx, cy] = best;
+        addCircle(cx, cy, R + 2);
+      }
+      layout.push({ kind: 'look' + r.look + (pill ? '+blitz' : ''), clear: cl });
+      s += `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${R}" style="fill:${col(r.color)};stroke:${bg}" stroke-width="2.5"/>`;
+      s += `<text x="${r1(cx)}" y="${r1(cy + R * 0.38)}" font-size="${R * 1.15}" font-weight="800" text-anchor="middle" style="fill:${bg}">${r.look}</text>`;
+    }
+    if (!mini) {
+      // a blitz throw that is not one of the three looks gets a plain label at its route end
+      const hr = P.receivers.find((r) => r.hot && !r.look);
+      if (hr) {
+        const e = hr.points[hr.points.length - 1];
+        s += `<text x="${sx(e[0])}" y="${sy(e[1]) - 14}" font-size="16" font-weight="800" text-anchor="middle" style="fill:${blitz}">BLITZ</text>`;
+      }
+      // back of end zone label, wherever it is clearest
+      if (P.goal) {
+        const ly = sy(CONFIG.goalBackLine), LW = 150, LH = 16;
+        const cands = [[148 - LW, ly - LH - 4], [-136, ly - LH - 4], [148 - LW, ly + 4], [-136, ly + 4], [-LW / 2, ly - LH - 4]];
+        const [[x, y], cl] = pick(cands, (c) => clearRect(c[0], c[1], LW, LH));
+        layout.push({ kind: 'backline', clear: cl });
+        s += `<text x="${r1(x + LW / 2)}" y="${r1(y + 13)}" font-size="14" font-weight="800" text-anchor="middle" paint-order="stroke" style="fill:${ink};stroke:${bg}" stroke-width="4">BACK OF END ZONE</text>`;
+      }
+      // names under each player
+      for (const r of P.receivers) {
+        const [x, y] = r.points[0];
+        s += `<text x="${sx(x)}" y="${sy(y) + 26}" font-size="18" font-weight="800" text-anchor="middle" paint-order="stroke" style="fill:${col(r.color)};stroke:${bg}" stroke-width="4">${esc(r.name)}</text>`;
+      }
+      s += `<text x="${sx(P.qb.at[0])}" y="${sy(P.qb.at[1]) + 27}" font-size="17" font-weight="800" text-anchor="middle" style="fill:${ink}">${esc(P.qb.name)}</text>`;
+    }
+    renderPlaySVG.layout = layout; // label clearances, for tests
+    return s + '</svg>';
+  }
+
+  return {
+    CONFIG, TYPES, FIT, EDGE, PLAYS,
+    spyOf, guards, setMatchup, validMatchups,
+    readValue, score, suggest, showAll, look1Name,
+    fillPlaceholders, swapSides, clipPath, preparePlay, renderPlaySVG,
+  };
+});

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Plays">
+<title>Plays</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Call (home) -->
+<main id="home" class="screen" hidden>
+  <div class="bar">
+    <h1>Call a play</h1>
+    <button id="core" class="chip" aria-pressed="false">Core 8: Off</button>
+    <button id="theme" class="chip" aria-label="Switch theme">Sun</button>
+  </div>
+
+  <button id="matchLine" class="matchline" aria-expanded="false" aria-controls="matchups"></button>
+
+  <section id="matchups" class="matchups" hidden aria-label="Matchups">
+    <div class="mrow"><span class="mname">On Kylan</span><div class="seg" data-slot="onKylan"></div></div>
+    <div class="mrow"><span class="mname">On Brian</span><div class="seg" data-slot="onBrian"></div></div>
+    <p class="locked" id="locked"></p>
+  </section>
+
+  <div class="sits" id="sits" role="group" aria-label="Situation"></div>
+
+  <div class="dbl">
+    <span class="lbl">They're doubling</span>
+    <div class="seg" id="dbl" role="group" aria-label="They're doubling"></div>
+  </div>
+
+  <div id="cards" class="cards"></div>
+
+  <div id="undoBar" class="undobar" hidden>
+    <span id="undoText"></span>
+    <button id="undo" class="btn ghost">Undo</button>
+  </div>
+
+  <div class="foot">
+    <button id="showAll" class="btn ghost">Show all</button>
+    <button id="newGame" class="btn ghost">New game</button>
+  </div>
+</main>
+
+<!-- Show all -->
+<main id="all" class="screen" hidden>
+  <div class="bar">
+    <button id="allBack" class="btn">Back</button>
+    <h1 id="allTitle">All plays</h1>
+  </div>
+  <div class="seg wrap" id="filter" role="group" aria-label="Filter by first look"></div>
+  <div id="allList" class="list"></div>
+</main>
+
+<!-- Huddle -->
+<main id="huddle" class="screen huddle" hidden>
+  <h1 id="hName" class="hname"></h1>
+  <div id="hDraw" class="hdraw"></div>
+  <ol id="hJobs" class="jobs"></ol>
+  <p id="hTip" class="tip"></p>
+  <div class="hbtns">
+    <button id="flip" class="btn" aria-pressed="false">Flip</button>
+    <button id="called" class="btn primary">Called it</button>
+    <button id="back" class="btn">Back</button>
+  </div>
+</main>
+
+<noscript>This page needs JavaScript turned on.</noscript>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
