@@ -1,6 +1,6 @@
 # Winter Bowl play selector
 
-A tiny offline phone site for a friendly 5-on-5 touch football game (Dec 31, 2026). The QB picks a situation, taps one of three suggested plays, and holds up the phone so all five players can find their name, route and job. Full spec: `play selector prompt.md`. Huddle layout reference: `huddle screen example.png`.
+A tiny offline phone site for a friendly 5-on-5 touch football game (Dec 31, 2026). The QB picks a situation, taps one of three suggested plays, and holds up the phone so all five players can find their name, route and job. Full spec: `play selector prompt.md` (kept on this computer only; git-ignored, not in the public repo). Huddle layout reference: `huddle screen example.png`.
 
 Files: `engine.js` (config, tables, plays, scoring, flip; shared by page and tests), `app.js` (UI), `index.html`, `style.css`, `sw.js`, `manifest.webmanifest`.
 
