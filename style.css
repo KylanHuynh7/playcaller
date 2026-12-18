@@ -20,6 +20,7 @@
   --cS: #ffa64d;  /* Justin */
   --cZ: #cfaeff;  /* Brian */
   --cT: #2ee6c0;  /* Jaydon */
+  --cA: #ff8fb1;  /* Alfonso (Lucas QB tab) */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --display: var(--font);    /* used by the play drawing labels */
   --r: 10px;
@@ -45,6 +46,7 @@
   --cS: #8a3a00;
   --cZ: #5b1fa8;
   --cT: #00614a;
+  --cA: #a3124a;
   color-scheme: light;
 }
 
@@ -180,6 +182,7 @@ h1, h2 { margin: 0; }
 .jobs li { line-height: 1.2; padding-left: 12px; border-left: 5px solid var(--ink); }
 .jobs li.rX { border-color: var(--cX); } .jobs li.rS { border-color: var(--cS); }
 .jobs li.rZ { border-color: var(--cZ); } .jobs li.rT { border-color: var(--cT); }
+.jobs li.rA { border-color: var(--cA); }
 .jobs b { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 650; line-height: 1.05; }
 .jobs i {
   font-style: normal; display: inline-flex; align-items: center; justify-content: center;
@@ -196,7 +199,7 @@ h1, h2 { margin: 0; }
 .hbtns .blk { flex: 1; min-height: 56px; white-space: nowrap; padding: 8px 6px; font-size: 19px; }
 #flip[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); border-color: var(--sel); font-weight: 700; }
 
-.nX { color: var(--cX); } .nS { color: var(--cS); } .nZ { color: var(--cZ); } .nT { color: var(--cT); }
+.nX { color: var(--cX); } .nS { color: var(--cS); } .nZ { color: var(--cZ); } .nT { color: var(--cT); } .nA { color: var(--cA); }
 
 /* opening matchups: shrink cards so home still fits */
 #matchups:not([hidden]) ~ .sits button { min-height: 48px; }
@@ -224,3 +227,10 @@ h1, h2 { margin: 0; }
   .jobs b { font-size: 22px; }
   .hbtns .blk { min-height: 48px; }
 }
+
+/* ---------- QB tabs (Alfonso QB / Lucas QB): one joined control, set apart from the situation buttons ---------- */
+#home { gap: 8px; }
+.seg.tabs { gap: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); overflow: hidden; }
+.seg.tabs button { flex: 1 1 50%; min-height: 48px; border: 0; border-radius: 0; background: transparent; font-size: 16px; font-weight: 600; }
+.seg.tabs [aria-pressed="true"].pick { background: var(--sel); color: var(--sel-ink); font-weight: 800; }
+#home .sits button { min-height: 52px; }

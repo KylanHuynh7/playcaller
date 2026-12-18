@@ -20,15 +20,21 @@
     redZoneGoalLine: 10,     // red zone drawings assume the goal line is this far past the line of scrimmage
     roles: ['X', 'S', 'Z', 'T'],
     qb: 'Alfonso',
-    names: { X: 'Kylan', S: 'Justin', Z: 'Brian', T: 'Jaydon' },
+    names: { X: 'Kylan', S: 'Justin', Z: 'Brian', T: 'Jaydon', A: 'Alfonso' },
+    // Two playbooks. With the all-time QB, Alfonso lines up as a fifth receiver (role A),
+    // the defense plays 5 in man with no spy, and the leftover rotating defender guards Alfonso.
+    books: {
+      alfonso: { label: 'Alfonso QB', qb: 'Alfonso', roles: ['X', 'S', 'Z', 'T'], spy: true },
+      lucas: { label: 'Lucas QB', qb: 'Lucas', roles: ['X', 'S', 'Z', 'T', 'A'], spy: false, qbAt: [0, -7] },
+    },
     starts: { QB: [0, -5], X: [-12, 0], S: [6, -1], Z: [12, 0], T: [-2, -1] }, // base formation
     // Where receivers line up. A play picks one with "formation"; no field means base.
     // Labels say "left"/"right" so Flip swaps them.
     formations: {
-      base: { label: 'Base', starts: { X: [-12, 0], S: [6, -1], Z: [12, 0], T: [-2, -1] } },
-      trips: { label: 'Trips right', starts: { X: [-12, 0], T: [3, -1], S: [8, -2.5], Z: [12, 0] } },
-      stack: { label: 'Stack left', starts: { Z: [-13.5, -2.5], X: [-8.5, 0], T: [-2, -1], S: [8, -1] } },
-      twins: { label: 'Twins left', starts: { X: [-12, 0], S: [-5.5, -1], T: [2, -1], Z: [12, 0] } },
+      base: { label: 'Base', starts: { X: [-12, 0], S: [6, -1], Z: [12, 0], T: [-2, -1], A: [2.5, -1] } },
+      trips: { label: 'Trips right', starts: { X: [-12, 0], T: [3, -1], S: [8, -2.5], Z: [12, 0], A: [-3, -1] } },
+      stack: { label: 'Stack left', starts: { Z: [-13.5, -2.5], X: [-8.5, 0], T: [-2, -1], S: [8, -1], A: [3, -1] } },
+      twins: { label: 'Twins left', starts: { X: [-12, 0], S: [-5.5, -1], T: [2, -1], Z: [12, 0], A: [-2, -1] } },
     },
     locked: { Justin: 'Joe', Jaydon: 'Ryan' },
     movers: ['Danny', 'Victor', 'Jason'],
@@ -49,7 +55,7 @@
 
   // ---- Estimates, easy to edit. Order: quick, cross, curl, double, deep ----
   const TYPES = ['quick', 'cross', 'curl', 'double', 'deep'];
-  const FIT = { Kylan: [1, 1, 2, 1, 1], Brian: [2, 2, 1, 1, 2], Justin: [2, 0, 1, 0, -1], Jaydon: [1, 0, 2, 0, -1] };
+  const FIT = { Kylan: [1, 1, 2, 1, 1], Brian: [2, 2, 1, 1, 2], Justin: [2, 0, 1, 0, -1], Jaydon: [1, 0, 2, 0, -1], Alfonso: [1, 0, 2, 0, -1] };
   const EDGE = { Danny: [1, 2, 1, 1, 2], Victor: [0, 1, 0, -1, -1], Joe: [2, 1, 0, 1, 1], Ryan: [1, 1, 1, 2, -1], Jason: [0, -1, 0, 0, -1] };
   const THROW_BONUS = { easy: 0.5, medium: 0, hard: -1 };
 
@@ -106,12 +112,41 @@
     {"id":"t_rub","name":"Jaydon Stack Rub","formation":"stack","situations":["short","goal"],"throw":"easy","reads":[{"role":"T","type":"quick"},{"role":"X","type":"quick"},{"role":"Z","type":"deep"}],"hot":"T","tip":"Throw the flat at once.","routes":{"X":[[-8.5,2],[-4,7]],"S":[[8,4],[12.5,4]],"Z":[[-13,3],[-13,19]],"T":[[-5,0.5],[-10,2.5]]},"fakeBlock":1,"jobs":{"X":"Run 2 yards, cut inside fast across Jaydon's path.","S":"Run 4 yards, break to the sideline.","Z":"Line up behind and outside Kylan. Sprint to the back corner.","T":"Fake block, then run to the left flat under Kylan."},"core":false,"nearSpy":false},
   ];
 
+  // All-time QB playbook (Lucas throws, Alfonso is a fifth receiver). Every play has book: 'lucas'
+  // and routes and jobs for X, S, Z, T and A. Each passed play-reviewer and play-coach review.
+  const LUCAS_PLAYS = [
+    {"book":"lucas","core":false,"nearSpy":false,"fakeBlock":1,"id":"l_k_switch","name":"Kylan Stack Switch","formation":"stack","situations":["first","medium"],"throw":"medium","reads":[{"role":"X","type":"curl"},{"role":"Z","type":"cross"},{"role":"T","type":"curl"}],"hot":"T","tip":"Kylan and Brian cross at the snap. Throw the comeback to Kylan, or Brian over the middle.","routes":{"X":[[-12,6],[-13,11],[-14,9]],"S":[[8,5],[13,5]],"Z":[[-10,2],[2,10]],"T":[[-1,5]],"A":[[5,0],[8,2]]},"jobs":{"X":"Release outside of Brian, run 11 yards, stop, come back to the sideline.","S":"Run 5 yards, break to the sideline.","Z":"Release inside under Kylan, then angle across the middle at 10 yards.","T":"Fake block, then sit 5 yards up in the middle.","A":"Block any blitzer. No blitz? Run to the right flat."}},
+    {"book":"lucas","core":false,"nearSpy":false,"fakeBlock":1,"id":"l_s_twinsrub","name":"Justin Twins Rub","formation":"twins","situations":["short","redzone","goal"],"throw":"easy","reads":[{"role":"S","type":"quick"},{"role":"X","type":"cross"},{"role":"A","type":"curl"}],"hot":"X","tip":"Kylan cuts under first. Justin breaks out behind the cut. Throw it to the sideline.","routes":{"X":[[-11,1.5],[-2,3]],"S":[[-6,5],[-13,5]],"Z":[[12,11],[13.5,8]],"T":[[5,0.5],[9,2.5]],"A":[[2,5]]},"jobs":{"X":"Run 2 yards, cut inside fast, just under Justin.","S":"Run 5 yards behind Kylan's cut, break to the left sideline.","Z":"Run 11 yards hard, stop, come back to the sideline.","T":"Fake block, then run to the right flat.","A":"Block any blitzer. No blitz? Sit 5 yards up in the middle."}},
+    {"book":"lucas","core":false,"nearSpy":false,"fakeBlock":1,"id":"l_b_screen","name":"Brian Stack Screen","formation":"stack","situations":["first","short"],"throw":"easy","reads":[{"role":"Z","type":"quick"},{"role":"S","type":"quick"},{"role":"X","type":"deep"}],"hot":"Z","tip":"Throw to Brian at the snap. Kylan and Jaydon clear the way.","routes":{"X":[[-11,2.5],[-9,14]],"S":[[8,5],[13,5]],"Z":[[-14.5,-1],[-13.5,8]],"T":[[-5,0],[-7.5,3]],"A":[[5,3.5]]},"jobs":{"X":"Block the first defender at Brian. No throw after 2 seconds? Sprint deep.","S":"Run 5 yards, break to the sideline.","Z":"Step back to the sideline, catch it, run up the field.","T":"Fake block, then run left and block the next defender.","A":"Run 4 yards up, drift right and sit. Take {onAlfonso} away from Brian."}},
+    {"book":"lucas","core":false,"nearSpy":false,"fakeBlock":1,"id":"l_k_bshoulder","name":"Kylan Back Shoulder","situations":["medium","long","redzone"],"throw":"medium","reads":[{"role":"X","type":"deep"},{"role":"Z","type":"cross"},{"role":"T","type":"quick"}],"hot":"T","tip":"Throw it low and outside, to Kylan's back shoulder, away from {onKylan}.","routes":{"X":[[-12.5,10],[-13,15],[-12.5,13.5]],"S":[[6,5],[12,5]],"Z":[[12,10],[1,10]],"T":[[-5,0.5],[-9,2.5]],"A":[[1.5,5]]},"jobs":{"X":"Sprint up the sideline. At 15 yards, turn back for the ball.","S":"Run 5 yards, break to the sideline.","Z":"Run 10 yards, cut inside, cross the middle. Catch and keep running.","T":"Fake block, then run to the left flat.","A":"Block any blitzer. No blitz? Sit 5 yards up in the middle."}},
+    {"book":"lucas","core":false,"nearSpy":false,"fakeBlock":1,"id":"l_b_stackdig","name":"Brian Stack Dig","formation":"stack","situations":["first","medium","redzone","long"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"X","type":"quick"},{"role":"T","type":"quick"}],"hot":"X","tip":"Brian cuts inside at 11 yards. Lead Brian across the middle.","routes":{"X":[[-8.5,3],[-4,7]],"S":[[8,6],[7,5]],"Z":[[-13,11],[-1,12]],"T":[[-6,0],[-11,2]],"A":[[4,0.5],[9,1.5]]},"jobs":{"X":"Run 3 yards, cut inside fast.","S":"Run 6 yards, turn around.","Z":"Line up behind Kylan. Run 11 yards, cut inside. Catch and keep running.","T":"Fake block, then run to the left flat.","A":"Block any blitzer. No blitz? Chip, then run to the right flat."}},
+    {"book":"lucas","core":false,"nearSpy":false,"fakeBlock":1,"id":"l_s_option","name":"Justin Option","situations":["first","short","medium"],"throw":"medium","reads":[{"role":"S","type":"quick"},{"role":"Z","type":"cross"},{"role":"T","type":"quick"}],"hot":"T","tip":"Watch Joe. Throw as Justin breaks open, low and outside.","routes":{"X":[[-12,7],[-13.5,4.5]],"S":[[6,6],[12,6]],"Z":[[12,12],[-2,12]],"T":[[-5,0.5],[-9,2.5]],"A":[[-1,4]]},"jobs":{"X":"Run 7 yards, stop, turn back to the sideline.","S":"Run 6 yards. Joe inside? Break out. Joe outside? Stop, turn around.","Z":"Run 12 yards, cut inside, cross the middle. Catch and keep running.","T":"Fake block, then run to the left flat.","A":"Block any blitzer. No blitz? Sit 4 yards up, just left of the middle."}},
+    {"book":"lucas","core":false,"nearSpy":false,"fakeBlock":1,"id":"l_deepcross","name":"Brian Deep Cross","situations":["first","long","redzone"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"X","type":"deep"},{"role":"T","type":"curl"}],"hot":"T","tip":"Brian runs away from {onBrian}. Lead Brian across the field.","routes":{"X":[[-12,25]],"S":[[6,4],[12,4]],"Z":[[12,8],[-8,17]],"T":[[-4,5]],"A":[[3,5]]},"jobs":{"X":"Sprint deep. Clear out the left side.","S":"Run 4 yards, break to the sideline.","Z":"Run 8 yards, then cross deep to the left.","T":"Fake block, then turn around at 5 yards.","A":"Block any blitzer. No blitz? Sit 5 yards up, just right of the middle."}},
+    {"book":"lucas","core":false,"nearSpy":false,"fakeBlock":1,"id":"l_kfade","name":"Kylan Fade","situations":["goal"],"throw":"medium","reads":[{"role":"X","type":"deep"},{"role":"T","type":"quick"},{"role":"A","type":"curl"}],"hot":"T","tip":"Throw it high and outside. Only Kylan can get it.","routes":{"X":[[-12.5,4],[-13.5,10]],"S":[[8.5,1],[10,2]],"Z":[[12,3],[6,7]],"T":[[-6,0.5],[-10,2]],"A":[[1,4]]},"jobs":{"X":"Run to the back corner.","S":"Run to the right flat.","Z":"Run 3 yards, cut inside.","T":"Fake block, then run to the left flat.","A":"Run 4 yards to the middle, sit, box out {onAlfonso}."}},
+    {"book":"lucas","core":false,"nearSpy":false,"fakeBlock":1,"id":"l_quickout","name":"Justin Quick Out","situations":["short","goal"],"throw":"easy","reads":[{"role":"S","type":"quick"},{"role":"T","type":"curl"},{"role":"X","type":"quick"}],"hot":"S","tip":"Alfonso runs just under Justin. Throw the out early, low and outside.","routes":{"X":[[-12,3],[-6,9]],"S":[[6,5],[12,5]],"Z":[[12,22]],"T":[[-3,5]],"A":[[5,0.5],[9,2]]},"jobs":{"X":"Run 3 yards, cut inside.","S":"Run 5 yards, break to the sideline. Ball comes fast.","Z":"Sprint deep. Take {onBrian} with you.","T":"Fake block, then turn around at 5 yards.","A":"Run to the right flat, just under Justin's path."}},
+    {"book":"lucas","core":false,"nearSpy":false,"fakeBlock":1,"id":"l_mesh","name":"Brian Crosser","situations":["short","medium"],"throw":"medium","reads":[{"role":"Z","type":"cross"},{"role":"X","type":"cross"},{"role":"T","type":"curl"}],"hot":"Z","tip":"Brian crosses over Alfonso. Lead Brian left, or hit Kylan crossing deeper.","routes":{"X":[[-8,9],[9,9]],"S":[[6,10],[12,17]],"Z":[[9,2],[-10,3]],"T":[[-3,6]],"A":[[3,0.5],[8,1.5]]},"jobs":{"X":"Cross the field at 9 yards, deeper than Brian.","S":"Run 10 yards, then angle to the corner.","Z":"Cross the field at 3 yards, just past Alfonso. Keep running.","T":"Fake block, then turn around at 6 yards.","A":"Block any blitzer. No blitz? Chip for one count, then run to the right flat."}},
+    {"book":"lucas","nearSpy":false,"core":false,"fakeBlock":1,"id":"la_sit","name":"Alfonso Box-Out Sit","situations":["first","short","medium"],"throw":"easy","reads":[{"role":"A","type":"curl"},{"role":"X","type":"cross"},{"role":"T","type":"quick"}],"hot":"T","tip":"Alfonso sits at 5 and shields {onAlfonso}. Throw it to the side away from the defender.","routes":{"X":[[-12,12],[0,12]],"S":[[6,4],[12,4]],"Z":[[12,12],[13.5,9]],"T":[[-5,0.5],[-10,2.5]],"A":[[3,5],[2.5,4]]},"jobs":{"X":"Run 12 yards, cut inside to the middle, deeper than Alfonso.","S":"Run 4 yards, break to the sideline. Take Joe with you.","Z":"Run 12 yards hard, stop, come back to the sideline.","T":"Fake block, then run to the left flat.","A":"Run 5 yards, stop, turn, keep {onAlfonso} on your back. Big target."}},
+    {"book":"lucas","nearSpy":false,"core":false,"fakeBlock":1,"id":"la_chipflat","name":"Alfonso Trips Chip Flat","formation":"trips","situations":["first","short","redzone","goal"],"throw":"easy","reads":[{"role":"A","type":"quick"},{"role":"X","type":"quick"},{"role":"T","type":"curl"}],"hot":"A","tip":"Alfonso chips, then slips to the flat behind Kylan. Throw it early, out in front.","routes":{"X":[[-12,3],[-6,8]],"S":[[8,3],[13,3.5]],"Z":[[12,12],[2,12]],"T":[[4,5]],"A":[[-6,0.5],[-10,2.5]]},"jobs":{"X":"Run 3 yards, cut inside fast. Your path slows {onAlfonso}.","S":"Run 5 yards, break to the sideline.","Z":"Run 12 yards, cut inside, cross the middle.","T":"Fake block, then turn around at 5 yards.","A":"Chip for one count, then run to the left flat. Catch it and turn up."}},
+    {"book":"lucas","nearSpy":false,"core":false,"fakeBlock":1,"id":"la_goalbox","name":"Alfonso Twins Goal Box","formation":"twins","situations":["goal"],"throw":"easy","reads":[{"role":"A","type":"curl"},{"role":"Z","type":"quick"},{"role":"X","type":"deep"}],"hot":"T","tip":"Alfonso sits in the end zone, walling off {onAlfonso}. Throw away from the defender.","routes":{"X":[[-12.5,4],[-13.5,10]],"S":[[-5.5,3],[-11,3]],"Z":[[12,3],[6,8]],"T":[[5,0.5],[9,2]],"A":[[-1,6],[-1.5,5]]},"jobs":{"X":"Run to the back corner.","S":"Run 4 yards, break to the sideline.","Z":"Run 3 yards, cut inside fast.","T":"Fake block, then run to the right flat.","A":"Run 6 yards into the end zone, turn, keep {onAlfonso} behind you."}},
+    {"book":"lucas","nearSpy":false,"core":false,"fakeBlock":2,"id":"la_jscreen","name":"Jaydon Lead Screen","situations":["medium","long"],"throw":"easy","reads":[{"role":"T","type":"quick"},{"role":"Z","type":"curl"},{"role":"S","type":"curl"}],"hot":"T","tip":"Throw to Jaydon on the turn. Alfonso and Kylan lead the way.","routes":{"X":[[-11.5,3],[-9.5,4]],"S":[[6,6],[7,5]],"Z":[[12,12],[13.5,9]],"T":[[-7,-1.5],[-8,7]],"A":[[-1,1.5],[-5,3]]},"jobs":{"X":"Take 3 steps, then block {onKylan}. Keep that defender outside.","S":"Run 6 yards, turn around.","Z":"Run 12 yards hard, stop, come back to the sideline.","T":"Hold the block for 2 seconds, slide left, catch it, follow Alfonso.","A":"Run left along the line. Block the first defender who comes at Jaydon."}},
+    {"book":"lucas","nearSpy":false,"core":false,"fakeBlock":1,"id":"la_jet","name":"Brian Trips Jet","formation":"trips","situations":["short","medium"],"throw":"easy","reads":[{"role":"Z","type":"quick"},{"role":"T","type":"curl"},{"role":"S","type":"quick"}],"hot":"Z","tip":"Toss it to Brian crossing in front of you. Alfonso and Kylan lead the way left.","routes":{"X":[[-11.5,3],[-10.5,5]],"S":[[8,6],[13,6]],"Z":[[6,1],[-5,1],[-8,2.5],[-9,9]],"T":[[4,5]],"A":[[-7,3]]},"jobs":{"X":"Take 2 steps, then block {onKylan}. Keep that defender outside.","S":"Run 6 yards, break to the sideline.","Z":"Sprint left just past the line. Catch it, follow Alfonso, turn up.","T":"Fake block, then turn around at 5 yards.","A":"Run left and block the first defender who comes at Brian."}},
+    {"id":"lq_mesh","name":"Justin Trips Mesh","book":"lucas","formation":"trips","situations":["short","medium"],"throw":"easy","reads":[{"role":"S","type":"cross"},{"role":"A","type":"quick"},{"role":"Z","type":"cross"}],"hot":"A","tip":"Watch the crossing point. Hit Justin coming out of the traffic.","routes":{"X":[[-12,22]],"S":[[5,4],[-9,5]],"Z":[[12,12],[-3,12]],"T":[[3,8]],"A":[[-1,2],[9,3]]},"fakeBlock":1,"jobs":{"X":"Sprint deep. Take {onKylan} with you.","S":"Cross left at 5 yards, just over Alfonso. Keep running.","Z":"Run 12 yards, cut inside across the middle. Keep running after the catch.","T":"Fake block, run 8 yards up the middle, sit.","A":"Cross right at 2 yards, brush past Justin. Turn up after the catch."},"core":false,"nearSpy":false},
+    {"id":"lq_glance","name":"Kylan Twins Glance","book":"lucas","formation":"twins","situations":["long","redzone"],"throw":"hard","reads":[{"role":"X","type":"deep"},{"role":"Z","type":"curl"},{"role":"T","type":"curl"}],"hot":"A","tip":"Throw as Kylan breaks inside, before {onKylan} turns. Lead Kylan up the middle.","routes":{"X":[[-12,7],[-6,22]],"S":[[-5.5,4],[-13,4]],"Z":[[12,14],[13.5,11]],"T":[[4,6]],"A":[[-1,3]]},"fakeBlock":1,"jobs":{"X":"Run 7 yards, then angle deep toward the middle. Ball comes early.","S":"Run 4 yards, break to the left sideline. Pull Joe wide.","Z":"Run 14 yards hard, stop, come back to the sideline.","T":"Fake block, then turn around at 6 yards.","A":"Chip the first rusher, then sit at 3 yards in the middle."},"core":false,"nearSpy":false},
+    {"id":"lq_sluggo","name":"Brian Stack Slant and Go","book":"lucas","formation":"stack","situations":["first","long"],"throw":"medium","reads":[{"role":"Z","type":"double"},{"role":"X","type":"cross"},{"role":"T","type":"curl"}],"hot":"T","tip":"Pump the slant. Wait for Brian to turn up, then throw far and let Brian run under it.","routes":{"X":[[-8.5,12],[2,12]],"S":[[8,5],[13,5]],"Z":[[-11,4],[-11.5,6],[-11.5,24]],"T":[[-1,5]],"A":[[6,1.5],[9.5,1.5]]},"fakeBlock":1,"jobs":{"X":"Run 12 yards, cut inside across the middle.","S":"Run 5 yards, break to the sideline.","Z":"Run 4 yards, slant inside, sell it, then turn up and sprint deep.","T":"Fake block, then sit at 5 yards in the middle.","A":"Chip the first rusher, then slide to the right flat."},"core":false,"nearSpy":false},
+    {"id":"lq_tpop","name":"Jaydon Trips Pop","book":"lucas","formation":"trips","situations":["short","goal"],"throw":"medium","reads":[{"role":"T","type":"curl"},{"role":"X","type":"deep"},{"role":"S","type":"quick"}],"hot":"S","tip":"Throw over Ryan as Jaydon turns. Put it on the numbers.","routes":{"X":[[-13,6],[-13.5,14]],"S":[[8,3],[11,3]],"Z":[[12,5],[14,10]],"T":[[3,7]],"A":[[-5,0.5],[-9,2]]},"fakeBlock":1,"jobs":{"X":"Sprint deep along the left sideline. Go up and win the ball.","S":"Run 3 yards, break to the sideline. Ball comes fast.","Z":"Run 5 yards, then angle up toward the sideline. Take {onBrian} wide.","T":"Fake block, run 7 yards up the middle, turn around.","A":"Chip the first rusher, then slide to the left flat."},"core":false,"nearSpy":false},
+  ];
+
+  const BOOKS = { alfonso: PLAYS, lucas: LUCAS_PLAYS };
+  const bookOf = (play) => (play && play.book === 'lucas' ? 'lucas' : 'alfonso');
+  const rolesOf = (play) => CONFIG.books[bookOf(play)].roles;
+  const playById = (id) => PLAYS.find((p) => p.id === id) || LUCAS_PLAYS.find((p) => p.id === id);
+
   // ---- Matchups ----
   function spyOf(m) {
     return CONFIG.movers.find((d) => d !== m.onKylan && d !== m.onBrian);
   }
   function guards(m) {
-    return { Kylan: m.onKylan, Brian: m.onBrian, Justin: CONFIG.locked.Justin, Jaydon: CONFIG.locked.Jaydon };
+    return { Kylan: m.onKylan, Brian: m.onBrian, Justin: CONFIG.locked.Justin, Jaydon: CONFIG.locked.Jaydon, Alfonso: spyOf(m) };
   }
   // Pick a defender for Kylan or Brian. Picking the one already on the other swaps them.
   function setMatchup(m, slot, defender) {
@@ -143,14 +178,14 @@
   }
 
   const SLOTS = {
-    nobody: [['Brian'], ['Kylan'], ['Justin', 'Jaydon']],
+    nobody: [['Brian'], ['Kylan'], ['Justin', 'Jaydon', 'Alfonso']],
     Brian: [['Kylan'], ['Justin'], ['Jaydon']],
     Kylan: [['Brian'], ['Justin'], ['Jaydon']],
     both: [['Justin'], ['Jaydon'], ['Justin', 'Jaydon']],
   };
   const DOUBLED = { nobody: [], Brian: ['Brian'], Kylan: ['Kylan'], both: ['Kylan', 'Brian'] };
   const STARS = ['Kylan', 'Brian'];
-  const SPREAD = ['Justin', 'Jaydon'];
+  const SPREAD = ['Justin', 'Jaydon', 'Alfonso'];
 
   const startsFor = (play) => (CONFIG.formations[play.formation || 'base'] || CONFIG.formations.base).starts;
 
@@ -182,7 +217,7 @@
 
     // Spread it: the last three calls all went to Kylan or Brian first.
     const last = recent.slice(-3);
-    const byId = (id) => PLAYS.find((p) => p.id === id) || plays.find((p) => p.id === id);
+    const byId = (id) => playById(id) || plays.find((p) => p.id === id);
     if (last.length === 3 && last.every((id) => byId(id) && STARS.includes(look1Name(byId(id))))) {
       let idx = out.findIndex((x) => SPREAD.includes(x.look1));
       if (idx === -1) {
@@ -206,7 +241,7 @@
       .sort((a, b) => b.score - a.score || a.order - b.order)
       .map((x) => x.play);
     // The rest, grouped by who gets the first look, so one player's plays sit together.
-    const who = ['Kylan', 'Brian', 'Justin', 'Jaydon'];
+    const who = ['Kylan', 'Brian', 'Justin', 'Jaydon', 'Alfonso'];
     const rest = plays.filter((p) => !p.situations.includes(situation) && keep(p))
       .map((p, i) => ({ p, i })).sort((a, b) => who.indexOf(look1Name(a.p)) - who.indexOf(look1Name(b.p)) || a.i - b.i)
       .map((x) => x.p);
@@ -215,7 +250,7 @@
 
   // ---- Text ----
   function fillPlaceholders(text, m) {
-    const vals = { spy: spyOf(m), onKylan: m.onKylan, onBrian: m.onBrian };
+    const vals = { spy: spyOf(m), onKylan: m.onKylan, onBrian: m.onBrian, onAlfonso: spyOf(m) };
     return text.replace(/\{(\w+)\}/g, (all, k) => (k in vals ? vals[k] : all));
   }
   function swapSides(text) {
@@ -260,7 +295,7 @@
     const lookOf = {};
     play.reads.forEach((r, i) => { lookOf[r.role] = i + 1; });
     const starts = startsFor(play);
-    const receivers = CONFIG.roles.map((role) => {
+    const receivers = rolesOf(play).map((role) => {
       let pts = [starts[role]].concat(play.routes[role]).map(fx);
       if (endZone) pts = clipPath(pts, endZone.back);
       return {
@@ -272,12 +307,12 @@
     return {
       id: play.id, name: flip ? swapSides(play.name) : play.name, tip: text(play.tip),
       formation: (flip ? swapSides : String)((CONFIG.formations[play.formation || 'base'] || CONFIG.formations.base).label),
-      qb: { name: CONFIG.qb, at: fx(CONFIG.starts.QB) }, receivers, goal, endZone, flipped: flip,
+      qb: { name: CONFIG.books[bookOf(play)].qb, at: fx(CONFIG.books[bookOf(play)].qbAt || CONFIG.starts.QB) }, book: bookOf(play), receivers, goal, endZone, flipped: flip,
     };
   }
 
   // ---- Drawing (SVG string) ----
-  const COLORS = { X: '#6cb4ff', S: '#ffa64d', Z: '#c9a3ff', T: '#2ee6c0' }; // fallbacks for standalone SVG
+  const COLORS = { X: '#6cb4ff', S: '#ffa64d', Z: '#c9a3ff', T: '#2ee6c0', A: '#ff8fb1' }; // fallbacks for standalone SVG
   const U = 10; // svg units per yard
   const sx = (x) => x * U, sy = (y) => -y * U;
   const r1 = (n) => Math.round(n * 10) / 10;
@@ -329,7 +364,7 @@
         const out = dotX >= 0 ? 1 : -1;
         const inside = (cx) => cx - nw / 2 >= left + 2 && cx + nw / 2 <= left + w - 2;
         // Under the dot first; then beside it (outer side, inner side); only then lower down.
-        const cands = [[0, 26], [out * (nw / 2 + 16), 6 * kn], [-out * (nw / 2 + 16), 6 * kn], [0, 46], [0, 66], [0, 86]];
+        const cands = [[0, 26], [out * (nw / 2 + 16), 6 * kn], [-out * (nw / 2 + 16), 6 * kn], [0, 46], [-out * 20, 46], [out * 20, 46], [0, 66], [0, 86]];
         let spot = null;
         for (const [dx, dy] of cands) {
           const cx = dx ? dotX + dx : Math.max(left + nw / 2 + 2, Math.min(left + w - nw / 2 - 2, dotX)); // keep inside the drawing
@@ -339,6 +374,15 @@
           const near = (d) => Math.hypot(cx - sx(d.points[0][0]), ty - 6 * kn - sy(d.points[0][1]));
           if (dx && P.receivers.some((o) => o !== r && near(o) < near(r))) continue;
           if (!taken.some((t) => hit(t, rect)) && !onLine(rect)) { spot = { r, x: cx, ty, rect }; break; }
+        }
+        // Crowded (five receivers): rather than stack names, let a name touch a route line.
+        if (!spot) for (const [dx, dy] of cands) {
+          const cx = dx ? dotX + dx : Math.max(left + nw / 2 + 2, Math.min(left + w - nw / 2 - 2, dotX));
+          if (dx && !inside(cx)) continue;
+          const ty = y + dy * (dx ? 1 : kn), rect = [cx - nw / 2, ty - h + 3, nw, h];
+          const near = (d) => Math.hypot(cx - sx(d.points[0][0]), ty - 6 * kn - sy(d.points[0][1]));
+          if (dx && P.receivers.some((o) => o !== r && near(o) < near(r))) continue;
+          if (!taken.some((t) => hit(t, rect))) { spot = { r, x: cx, ty, rect }; break; }
         }
         const x = Math.max(left + nw / 2 + 2, Math.min(left + w - nw / 2 - 2, dotX));
         if (!spot) spot = { r, x, ty: y + 26 * kn, rect: [x - nw / 2, y + 26 * kn - h + 3, nw, h] };
@@ -538,7 +582,7 @@
   }
 
   return {
-    CONFIG, TYPES, FIT, EDGE, PLAYS,
+    CONFIG, TYPES, FIT, EDGE, PLAYS, LUCAS_PLAYS, BOOKS, bookOf, rolesOf, playById,
     spyOf, guards, setMatchup, validMatchups,
     readValue, score, suggest, showAll, look1Name, startsFor,
     fillPlaceholders, swapSides, clipPath, preparePlay, renderPlaySVG,

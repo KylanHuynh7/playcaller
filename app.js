@@ -20,15 +20,19 @@
   };
 
   const fresh = () => ({
-    theme: 'dark', matchups: Object.assign({}, C.defaultMatchups), doubling: 'nobody', core: false,
+    theme: 'dark', book: 'alfonso', matchups: Object.assign({}, C.defaultMatchups), doubling: 'nobody', core: false,
     situation: 'first', recent: [], screen: 'home', playId: null, flipped: false, filter: null, matchOpen: false,
   });
   let S = Object.assign(fresh(), store.load() || {});
   if (!E.validMatchups(S.matchups)) S.matchups = Object.assign({}, C.defaultMatchups);
   if (!Array.isArray(S.recent)) S.recent = [];
   if (!C.situations.some((x) => x.id === S.situation)) S.situation = 'first';
+  if (!C.books[S.book]) S.book = 'alfonso';
   const save = () => store.save(S);
-  const playById = (id) => E.PLAYS.find((p) => p.id === id);
+  const playById = (id) => E.playById(id);
+  const lucas = () => S.book === 'lucas';
+  const bookPlays = () => E.BOOKS[S.book];
+  const receiverNames = () => C.books[S.book].roles.map((r) => C.names[r]);
 
   // ---- Theme ----
   function applyTheme() {
@@ -77,7 +81,13 @@
 
   function renderHome() {
     const m = S.matchups;
-    $('matchLine').innerHTML = `<span class="txt" aria-label="Matchups"><b>${esc(m.onKylan)}</b>on Kylan <b>${esc(m.onBrian)}</b>on Brian <b>${esc(E.spyOf(m))}</b>spy</span>`;
+    pickButtons($('book'), Object.entries(C.books).map(([id, b]) => ({ id, label: b.label })), S.book, (id) => {
+      S.book = id;
+      if (S.filter && !receiverNames().includes(S.filter)) S.filter = null;
+      save(); renderHome();
+    });
+    const leftover = lucas() ? 'on Alfonso' : 'spy';
+    $('matchLine').innerHTML = `<span class="txt" aria-label="Matchups"><b>${esc(m.onKylan)}</b>on Kylan <b>${esc(m.onBrian)}</b>on Brian <b>${esc(E.spyOf(m))}</b>${leftover}</span>`;
     $('matchLine').setAttribute('aria-expanded', String(!!S.matchOpen));
     $('matchups').hidden = !S.matchOpen;
     if (S.matchOpen) {
@@ -87,7 +97,7 @@
           S.matchups = E.setMatchup(S.matchups, slot, d); save(); renderHome();
         });
       }
-      $('locked').textContent = `Locked: Joe on Justin · Ryan on Jaydon. Spy: ${E.spyOf(m)}.`;
+      $('locked').textContent = `Locked: Joe on Justin · Ryan on Jaydon. ${lucas() ? 'On Alfonso' : 'Spy'}: ${E.spyOf(m)}.`;
     }
 
     pickButtons($('sits'), C.situations.map((s) => ({ id: s.id, html: `${esc(s.label)}${s.sub ? `<small>${esc(s.sub)}</small>` : ''}` })),
@@ -96,13 +106,16 @@
     pickButtons($('dbl'), C.doubling.map((d) => ({ id: d, label: d[0].toUpperCase() + d.slice(1) })),
       S.doubling, (id) => { S.doubling = id; save(); renderHome(); });
 
+    // Lucas tab: 5 in man with no spy, so no doubling choice; Core 8 belongs to the Alfonso book
+    $('dblGroup').hidden = lucas();
+    $('core').hidden = lucas();
     $('core').textContent = 'Core 8';
     $('core').setAttribute('aria-pressed', String(S.core));
 
-    const cards = E.suggest(S.situation, m, S.doubling, S.core, S.recent);
+    const cards = E.suggest(S.situation, m, lucas() ? 'nobody' : S.doubling, S.core && !lucas(), S.recent, bookPlays());
     const box = $('cards');
     box.innerHTML = '';
-    if (!cards.length) box.innerHTML = '<p class="empty">No plays for this situation. Turn Core 8 off.</p>';
+    if (!cards.length) box.innerHTML = `<p class="empty">No plays for this situation${lucas() ? ' yet' : '. Turn Core 8 off'}.</p>`;
     for (const c of cards) {
       const prepared = E.preparePlay(c.play, m, { situation: S.situation });
       const b = document.createElement('button');
@@ -124,10 +137,10 @@
   // ---- Show all ----
   function renderAll() {
     const sit = C.situations.find((s) => s.id === S.situation);
-    $('allTitle').textContent = 'All plays';
-    pickButtons($('filter'), [{ id: null, label: 'All' }].concat(['Kylan', 'Brian', 'Justin', 'Jaydon'].map((n) => ({ id: n, label: n }))),
+    $('allTitle').textContent = lucas() ? 'All plays · Lucas QB' : 'All plays';
+    pickButtons($('filter'), [{ id: null, label: 'All' }].concat(receiverNames().map((n) => ({ id: n, label: n }))),
       S.filter, (id) => { S.filter = id; save(); renderAll(); });
-    const res = E.showAll(S.situation, S.matchups, S.core, S.recent, S.filter);
+    const res = E.showAll(S.situation, S.matchups, S.core && !lucas(), S.recent, S.filter, bookPlays());
     const list = $('allList');
     list.innerHTML = '';
     const group = (title, plays) => {
@@ -155,7 +168,7 @@
     draw.innerHTML = E.renderPlaySVG(P);
     $('hJobs').innerHTML = P.receivers.map((r) =>
       `<li class="r${r.role}"><b class="n${r.role}">${esc(r.name)}${r.look ? `<i aria-label="look ${r.look}"><span>${r.look}</span></i>` : ''}</b><span>${esc(r.job)}</span></li>`).join('');
-    $('hTip').innerHTML = `<b>QB &middot; ${esc(C.qb).toUpperCase()}</b><span>${esc(P.tip)}</span>`;
+    $('hTip').innerHTML = `<b>QB &middot; ${esc(P.qb.name).toUpperCase()}</b><span>${esc(P.tip)}</span>`;
     // measured after the rows are filled: drawn small (short phones)? redraw with bigger labels and lines
     const vb = draw.querySelector('svg').viewBox.baseVal;
     if (vb && vb.width && Math.min(draw.clientWidth / vb.width, draw.clientHeight / vb.height) < 0.9) {
@@ -186,8 +199,8 @@
   $('newGame').addEventListener('click', () => {
     const b = $('newGame');
     if (b.dataset.armed) {
-      const theme = S.theme;
-      S = fresh(); S.theme = theme; save(); applyTheme(); show('home');
+      const theme = S.theme, book = S.book;
+      S = fresh(); S.theme = theme; S.book = book; save(); applyTheme(); show('home');
       return;
     }
     b.dataset.armed = '1'; b.textContent = 'Tap again to reset';

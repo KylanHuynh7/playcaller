@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const E = require('../engine.js');
 
-const { CONFIG, PLAYS } = E;
+const { CONFIG, PLAYS, LUCAS_PLAYS } = E;
+const ALL = PLAYS.concat(LUCAS_PLAYS); // both books: Alfonso QB and Lucas QB
 const DEF = CONFIG.defaultMatchups;
 const ALL_MATCHUPS = [];
 for (const k of CONFIG.movers) for (const b of CONFIG.movers) if (k !== b) ALL_MATCHUPS.push({ onKylan: k, onBrian: b });
@@ -133,19 +134,20 @@ test('show all lists the situation first, then the rest, and filters by player',
   assert.equal(core.situation.length + core.other.length, PLAYS.filter((p) => p.core).length);
 });
 
-test('every play has five players and valid data', () => {
+test('every play has a route and job for each receiver and valid data', () => {
   const ids = new Set();
-  for (const p of PLAYS) {
+  for (const p of ALL) {
+    const roles = E.rolesOf(p);
     assert.ok(!ids.has(p.id), `duplicate id ${p.id}`); ids.add(p.id);
-    assert.deepEqual(Object.keys(p.routes).sort(), ['S', 'T', 'X', 'Z'], p.id);
-    assert.deepEqual(Object.keys(p.jobs).sort(), ['S', 'T', 'X', 'Z'], p.id);
+    assert.deepEqual(Object.keys(p.routes).sort(), roles.slice().sort(), p.id);
+    assert.deepEqual(Object.keys(p.jobs).sort(), roles.slice().sort(), p.id);
     assert.equal(p.reads.length, 3, p.id);
     assert.equal(new Set(p.reads.map((r) => r.role)).size, 3, p.id);
     for (const r of p.reads) {
-      assert.ok(CONFIG.roles.includes(r.role), `${p.id} read ${r.role}`);
+      assert.ok(roles.includes(r.role), `${p.id} read ${r.role}`);
       assert.ok(E.TYPES.includes(r.type), `${p.id} type ${r.type}`);
     }
-    assert.ok(CONFIG.roles.includes(p.hot), `${p.id} hot`);
+    assert.ok(roles.includes(p.hot), `${p.id} hot`);
     assert.ok(['easy', 'medium', 'hard'].includes(p.throw), p.id);
     assert.ok(p.situations.length && p.situations.every((s) => CONFIG.situations.some((c) => c.id === s)), p.id);
     assert.ok(typeof p.fakeBlock === 'number' && p.fakeBlock > 0, p.id);
@@ -156,13 +158,13 @@ test('every play has five players and valid data', () => {
 
 test('every route point is inside the field', () => {
   const f = CONFIG.field;
-  for (const p of PLAYS) for (const role of CONFIG.roles) for (const [x, y] of p.routes[role]) {
+  for (const p of ALL) for (const role of E.rolesOf(p)) for (const [x, y] of p.routes[role]) {
     assert.ok(x >= f.xMin && x <= f.xMax && y >= f.yMin && y <= f.yMax, `${p.id} ${role} (${x},${y})`);
   }
 });
 
 test('no raw placeholders or role letters ever reach the screen', () => {
-  for (const p of PLAYS) for (const m of ALL_MATCHUPS) for (const flipped of [false, true]) {
+  for (const p of ALL) for (const m of ALL_MATCHUPS) for (const flipped of [false, true]) {
     const s = E.preparePlay(p, m, { flipped, situation: p.situations[0] });
     const texts = [s.name, s.tip, ...s.receivers.map((r) => r.job), ...s.receivers.map((r) => r.name)];
     for (const t of texts) {
@@ -202,7 +204,7 @@ test('flip mirrors the drawing and swaps left and right in words', () => {
 });
 
 test('flipped text never turns "left" (went away) into "right"', () => {
-  for (const p of PLAYS) for (const m of ALL_MATCHUPS) {
+  for (const p of ALL) for (const m of ALL_MATCHUPS) {
     const s = E.preparePlay(p, m, { flipped: true, situation: p.situations[0] });
     for (const t of [s.tip, ...s.receivers.map((r) => r.job)]) {
       assert.ok(!/\bwhere \w+ (right|left)\b/i.test(t), `${p.id}: ${t}`);
@@ -211,7 +213,7 @@ test('flipped text never turns "left" (went away) into "right"', () => {
 });
 
 test('number circles, BLITZ and end zone label never sit on a route', () => {
-  for (const big of [false, true]) for (const p of PLAYS) for (const sit of p.situations) for (const flipped of [false, true]) {
+  for (const big of [false, true]) for (const p of ALL) for (const sit of p.situations) for (const flipped of [false, true]) {
     E.renderPlaySVG(E.preparePlay(p, DEF, { flipped, situation: sit }), { big });
     for (const l of E.renderPlaySVG.layout) assert.ok(l.clear >= 0, `${p.id} ${sit} ${flipped ? 'flipped ' : ''}${big ? 'big ' : ''}${l.kind} overlaps by ${-l.clear}`);
   }
@@ -240,9 +242,9 @@ test('page has noindex and no outside resources', () => {
 });
 
 test('formations: every play uses a known formation and players start apart', () => {
-  for (const p of PLAYS) assert.ok(!p.formation || CONFIG.formations[p.formation], `${p.id} formation ${p.formation}`);
+  for (const p of ALL) assert.ok(!p.formation || CONFIG.formations[p.formation], `${p.id} formation ${p.formation}`);
   for (const [name, f] of Object.entries(CONFIG.formations)) {
-    assert.deepEqual(Object.keys(f.starts).sort(), ['S', 'T', 'X', 'Z'], name);
+    assert.deepEqual(Object.keys(f.starts).sort(), ['A', 'S', 'T', 'X', 'Z'], name); // A: Alfonso, Lucas QB tab only
     const pts = [[0, -5], ...Object.values(f.starts)];
     for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
       assert.ok(Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) >= 3, `${name}: two players start too close`);
@@ -258,7 +260,7 @@ test('formation name shows on the play and swaps left/right when flipped', () =>
 });
 
 test('routes start from the formation spots', () => {
-  for (const p of PLAYS) {
+  for (const p of ALL) {
     const P = E.preparePlay(p, DEF, {});
     const starts = E.startsFor(p);
     for (const r of P.receivers) assert.deepEqual(r.points[0], starts[r.role], `${p.id} ${r.role}`);
@@ -266,7 +268,7 @@ test('routes start from the formation spots', () => {
 });
 
 test('player names in the drawing never overlap each other', () => {
-  for (const p of PLAYS) for (const flipped of [false, true]) {
+  for (const p of ALL) for (const flipped of [false, true]) {
     const svg = E.renderPlaySVG(E.preparePlay(p, DEF, { flipped }));
     const names = [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>(Kylan|Brian|Justin|Jaydon|Alfonso)<\/text>/g)]
       .map((m) => ({ x: +m[1], y: +m[2], w: m[3].length * 9 + 4 }));
@@ -295,9 +297,9 @@ test('the book has at least 10 plays for each situation', () => {
 });
 
 test('each player name sits next to its own player, never down by the QB', () => {
-  for (const p of PLAYS) for (const flipped of [false, true]) for (const big of [false, true]) {
+  for (const p of ALL) for (const flipped of [false, true]) for (const big of [false, true]) {
     E.renderPlaySVG(E.preparePlay(p, DEF, { flipped }), { big }); // big falls back to normal when names don't fit
-    assert.equal(E.renderPlaySVG.names.length, 4, p.id);
+    assert.equal(E.renderPlaySVG.names.length, E.rolesOf(p).length, p.id);
     for (const n of E.renderPlaySVG.names) {
       const d = Math.hypot(n.x - n.dotX, n.y - n.dotY);
       assert.ok(d <= 60, `${p.id}${flipped ? ' flipped' : ''}${big ? ' big' : ''}: ${n.name}'s name is ${d.toFixed(0)} from the dot`);
@@ -306,7 +308,7 @@ test('each player name sits next to its own player, never down by the QB', () =>
 });
 
 test('a name never sits closer to another player than to its own', () => {
-  for (const p of PLAYS) for (const flipped of [false, true]) {
+  for (const p of ALL) for (const flipped of [false, true]) {
     const P = E.preparePlay(p, DEF, { flipped });
     E.renderPlaySVG(P);
     const dots = E.renderPlaySVG.names.map((n) => [n.dotX, n.dotY]);
@@ -319,8 +321,8 @@ test('a name never sits closer to another player than to its own', () => {
 
 test('red zone drawings show the goal line and stop routes at the back of the end zone', () => {
   const back = CONFIG.redZoneGoalLine + CONFIG.endZoneDepth;
-  const red = PLAYS.filter((p) => p.situations.includes('redzone'));
-  assert.ok(red.length >= 10);
+  assert.ok(PLAYS.filter((p) => p.situations.includes('redzone')).length >= 10);
+  const red = ALL.filter((p) => p.situations.includes('redzone'));
   for (const p of red) for (const flipped of [false, true]) {
     const P = E.preparePlay(p, DEF, { situation: 'redzone', flipped });
     assert.equal(P.endZone.goalLine, CONFIG.redZoneGoalLine);
@@ -341,7 +343,42 @@ test('goal line and red zone are separate buttons', () => {
 });
 
 test('red zone and goal line only plays keep their end zone when opened from another situation', () => {
-  for (const p of PLAYS.filter((x) => x.situations.length === 1 && ['redzone', 'goal'].includes(x.situations[0]))) {
+  for (const p of ALL.filter((x) => x.situations.length === 1 && ['redzone', 'goal'].includes(x.situations[0]))) {
     assert.ok(E.preparePlay(p, DEF, { situation: 'first' }).endZone, p.id);
+  }
+});
+
+// ---- Lucas QB tab: all-time QB, Alfonso as a fifth receiver, 5 in man with no spy ----
+test('Lucas book: every play is tagged, has Alfonso, and never mentions a spy', () => {
+  for (const p of LUCAS_PLAYS) {
+    assert.equal(p.book, 'lucas', p.id);
+    assert.equal(p.nearSpy, false, p.id);
+    for (const t of [p.tip, p.name, ...Object.values(p.jobs)]) assert.ok(!/\{spy\}|\bspy\b/i.test(t), `${p.id}: ${t}`);
+    // Alfonso blocks and runs short: no deep routes
+    assert.ok(p.routes.A.every(([, y]) => y <= 10), `${p.id}: Alfonso goes deep`);
+  }
+  for (const p of PLAYS) assert.ok(!p.book && !p.routes.A, `${p.id} belongs to the Alfonso QB book`);
+});
+
+test('Lucas book: Lucas throws, five receivers line up, Alfonso\'s defender fills in', () => {
+  for (const p of LUCAS_PLAYS) {
+    const P = E.preparePlay(p, DEF, { situation: p.situations[0] });
+    assert.equal(P.qb.name, 'Lucas');
+    assert.deepEqual(P.receivers.map((r) => r.name).sort(), ['Alfonso', 'Brian', 'Jaydon', 'Justin', 'Kylan']);
+  }
+  const P = E.preparePlay(PLAYS[0], DEF, {});
+  assert.equal(P.qb.name, 'Alfonso');
+  assert.equal(P.receivers.length, 4);
+  assert.equal(E.fillPlaceholders('{onAlfonso}', DEF), E.spyOf(DEF));
+});
+
+test('Lucas book: every situation fills three cards for every matchup', () => {
+  for (const s of CONFIG.situations) {
+    assert.ok(LUCAS_PLAYS.filter((p) => p.situations.includes(s.id)).length >= 4, `${s.id}: at least 4 Lucas plays`);
+    for (const m of ALL_MATCHUPS) {
+      const cards = E.suggest(s.id, m, 'nobody', false, [], LUCAS_PLAYS);
+      assert.equal(cards.length, 3, `${s.id} ${m.onKylan}/${m.onBrian}`);
+      assert.ok(cards.every((c) => c.play.book === 'lucas'));
+    }
   }
 });
