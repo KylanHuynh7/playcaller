@@ -10,7 +10,8 @@ const DEF = CONFIG.defaultMatchups;
 const ALL_MATCHUPS = [];
 for (const k of CONFIG.movers) for (const b of CONFIG.movers) if (k !== b) ALL_MATCHUPS.push({ onKylan: k, onBrian: b });
 // The required-results table was written for the original 22-play book. It checks the
-// scoring math against that book; the expanded book has its own tests below.
+// scoring math against that book; the expanded book has its own tests below. Short and goal
+// rows were updated on 2026-12-17 when Brian's quick-route fit went from 1 to 2 (catch and run).
 const ORIGINAL_IDS = ['dig', 'comeback', 'outup', 'go', 'xpost', 'slants', 'whip', 'mesh', 'deepcross', 'bdig', 'post',
   'stopgo', 'bslant', 'backline', 'quickout', 'flood', 'sit', 'jwhip', 'leak', 'pop', 'drag', 'hook'];
 const ORIGINAL = ORIGINAL_IDS.map((id) => PLAYS.find((p) => p.id === id));
@@ -28,14 +29,14 @@ const TABLE = [
   ["first", "Danny", "Victor", "Kylan", "off", "bdig 6, leak 4.5, sit 3"],
   ["first", "Danny", "Victor", "both", "off", "leak 4.5, sit 3, flood 2"],
   ["first", "Danny", "Victor", "nobody", "on", "bdig 6, dig 5.5, leak 4.5"],
-  ["short", "Danny", "Victor", "nobody", "off", "quickout 6, comeback 5, mesh 4.5"],
-  ["short", "Danny", "Jason", "nobody", "off", "quickout 6, comeback 5, bslant 4"],
-  ["short", "Victor", "Danny", "nobody", "off", "quickout 6, mesh 5, comeback 4"],
-  ["short", "Victor", "Jason", "nobody", "off", "quickout 6, comeback 4, bslant 4"],
-  ["short", "Jason", "Danny", "nobody", "off", "quickout 6, bslant 5, comeback 4"],
-  ["short", "Jason", "Victor", "nobody", "off", "quickout 6, comeback 4, bslant 4"],
+  ["short", "Danny", "Victor", "nobody", "off", "quickout 6, comeback 5, bslant 5"],
+  ["short", "Danny", "Jason", "nobody", "off", "quickout 6, comeback 5, bslant 5"],
+  ["short", "Victor", "Danny", "nobody", "off", "bslant 6, quickout 6, comeback 4"],
+  ["short", "Victor", "Jason", "nobody", "off", "quickout 6, bslant 5, comeback 4"],
+  ["short", "Jason", "Danny", "nobody", "off", "bslant 6, quickout 6, comeback 4"],
+  ["short", "Jason", "Victor", "nobody", "off", "quickout 6, bslant 5, comeback 4"],
   ["short", "Danny", "Victor", "Brian", "off", "quickout 6, comeback 5, leak 4.5"],
-  ["short", "Danny", "Victor", "Kylan", "off", "quickout 6, mesh 4.5, leak 4.5"],
+  ["short", "Danny", "Victor", "Kylan", "off", "quickout 6, bslant 5, leak 4.5"],
   ["short", "Danny", "Victor", "both", "off", "quickout 6, leak 4.5, pop 4.5"],
   ["short", "Danny", "Victor", "nobody", "on", "quickout 6, leak 4.5, pop 4.5"],
   ["medium", "Danny", "Victor", "nobody", "off", "bdig 6, dig 5.5, leak 4.5"],
@@ -58,14 +59,14 @@ const TABLE = [
   ["long", "Danny", "Victor", "Kylan", "off", "deepcross 5.5, hook 3.5, sit 3"],
   ["long", "Danny", "Victor", "both", "off", "hook 3.5, sit 3, flood 2"],
   ["long", "Danny", "Victor", "nobody", "on", "deepcross 5.5, outup 5, flood 2"],
-  ["goal", "Danny", "Victor", "nobody", "off", "quickout 6, backline 5, whip 4.5"],
-  ["goal", "Danny", "Jason", "nobody", "off", "quickout 6, slants 4, bslant 4"],
-  ["goal", "Victor", "Danny", "nobody", "off", "backline 6, quickout 6, slants 3"],
-  ["goal", "Victor", "Jason", "nobody", "off", "quickout 6, bslant 4, slants 3"],
-  ["goal", "Jason", "Danny", "nobody", "off", "backline 6, quickout 6, whip 4"],
-  ["goal", "Jason", "Victor", "nobody", "off", "quickout 6, backline 5, whip 3.5"],
+  ["goal", "Danny", "Victor", "nobody", "off", "quickout 6, bslant 5, whip 4.5"],
+  ["goal", "Danny", "Jason", "nobody", "off", "quickout 6, bslant 5, slants 4"],
+  ["goal", "Victor", "Danny", "nobody", "off", "bslant 6, quickout 6, slants 3"],
+  ["goal", "Victor", "Jason", "nobody", "off", "quickout 6, bslant 5, slants 3"],
+  ["goal", "Jason", "Danny", "nobody", "off", "bslant 6, quickout 6, whip 4"],
+  ["goal", "Jason", "Victor", "nobody", "off", "quickout 6, bslant 5, whip 3.5"],
   ["goal", "Danny", "Victor", "Brian", "off", "quickout 6, whip 4.5, pop 4.5"],
-  ["goal", "Danny", "Victor", "Kylan", "off", "quickout 6, backline 5, pop 4.5"],
+  ["goal", "Danny", "Victor", "Kylan", "off", "quickout 6, bslant 5, pop 4.5"],
   ["goal", "Danny", "Victor", "both", "off", "quickout 6, pop 4.5, jwhip 2.5"],
   ["goal", "Danny", "Victor", "nobody", "on", "quickout 6, pop 4.5"]
 ];
