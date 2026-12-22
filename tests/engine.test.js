@@ -458,3 +458,16 @@ test('the Justin/Jaydon/Alfonso card prefers a scheme play when one fits and was
     if (used.length) assert.ok(!E.suggest(s.id, E.NONE, 'nobody', false, used, plays).some((c) => used.includes(c.play.id)), s.id);
   }
 });
+
+test('this game\'s results nudge the ranking: worked moves up, repeated misses move down', () => {
+  const plays = E.LUCAS_PLAYS;
+  const base = E.suggest('first', E.NONE, 'nobody', false, [], plays);
+  const third = plays.filter((p) => p.situations.includes('first') && !base.some((c) => c.play.id === p.id));
+  const p = third[0];
+  assert.ok(E.score(p, E.NONE, [], { [p.id]: { w: 2, l: 0 } }) > E.score(p, E.NONE, []));
+  assert.ok(E.score(p, E.NONE, [], { [p.id]: { w: 0, l: 2 } }) < E.score(p, E.NONE, []));
+  // a play that keeps failing drops off the cards
+  const top = base[0].play.id;
+  const after = E.suggest('first', E.NONE, 'nobody', false, [], plays, { [top]: { w: 0, l: 3 } });
+  assert.ok(after[0].play.id !== top || after[0].score < base[0].score);
+});

@@ -200,3 +200,12 @@ h1, h2 { margin: 0; }
 .seg.tabs button { flex: 1 1 50%; min-height: 48px; border: 0; border-radius: 0; background: transparent; font-size: 16px; font-weight: 600; }
 .seg.tabs [aria-pressed="true"].pick { background: var(--sel); color: var(--sel-ink); font-weight: 800; }
 #home .sits button { min-height: 52px; }
+
+/* result marking: one optional tap after a call */
+.resultbar { display: flex; align-items: center; gap: 6px; min-height: 48px; }
+.resultbar .rlabel { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resultbar .rlabel small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
+.resultbar .blk { flex: none; min-height: 48px; padding: 6px 12px; font-size: 17px; font-weight: 700; }
+.tag.tally { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); }
+.summary { margin: 4px 0; font-size: 16px; font-weight: 600; }
+#worked:disabled { opacity: 0.45; }

@@ -29,6 +29,13 @@
 
 
 
+  <!-- After a call: one optional tap to mark how it went (ignoring it is fine) -->
+  <div id="resultBar" class="resultbar" role="group" aria-label="How did the last call go?" hidden>
+    <span class="rlabel" id="rLabel"></span>
+    <button id="rWorked" class="blk">&#x2713; Worked</button>
+    <button id="rMissed" class="blk">&#x2715; Didn't</button>
+  </div>
+
   <div class="sits" id="sits" role="group" aria-label="Situation"></div>
 
   <div class="group" id="dblGroup">
@@ -41,6 +48,7 @@
   <div class="foot">
     <button id="undo" class="blk" hidden>Undo</button>
     <button id="showAll" class="blk">Show all</button>
+    <button id="worked" class="blk">What's worked</button>
     <button id="newGame" class="blk">New game</button>
   </div>
 </main>

@@ -20,7 +20,8 @@ After changing any site file, bump `VERSION` in `sw.js` so phones drop the old c
 - Dark theme by default, with a one-tap Sun theme (light background) that must stay readable in direct sun. Both themes: very high contrast, large text, tap targets at least 48 px. Never rely on color alone.
 - Huddle minimum sizes: names 22 px, jobs 18 px, tip 16 px. Fits 390 x 844 without scrolling. Never show X, S, Z or T to the user.
 - Keep the screen awake on the play screen where allowed; fail quietly otherwise.
-- Remember matchups and recent calls on the phone; still work if storage is blocked. "New game" resets.
+- Remember recent calls and this game's marked results (one optional tap after a call; "What's worked" lists them) on the phone; still work if storage is blocked. "New game" resets.
+- No matchups in the app: the QB never maps or reads who guards whom. Play text never names a defender ("your defender", "the defender", "the spy"). Brian and Kylan win one-on-one; Justin, Jaydon and Alfonso get open through scheme (plays tagged `scheme: true`, preferred on their card). New plays are also run through the local simulator (scratchpad, not in the repo) and should beat their book's average.
 - Flip mirrors the drawing and swaps "left"/"right" in the name, tip and jobs.
 - No `{placeholder}` ever shows raw on screen.
 - Opponents may see the screen or the link: never write comments about anyone's weaknesses in UI, code or commit messages. Tips say what to do, nothing insulting. Keep the noindex tag.
