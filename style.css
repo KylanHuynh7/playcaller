@@ -201,11 +201,13 @@ h1, h2 { margin: 0; }
 .seg.tabs [aria-pressed="true"].pick { background: var(--sel); color: var(--sel-ink); font-weight: 800; }
 #home .sits button { min-height: 52px; }
 
-/* result marking: one optional tap after a call */
-.resultbar { display: flex; align-items: center; gap: 6px; min-height: 48px; }
-.resultbar .rlabel { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.resultbar .rlabel small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
-.resultbar .blk { flex: none; min-height: 48px; padding: 6px 12px; font-size: 17px; font-weight: 700; }
 .tag.tally { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); }
 .summary { margin: 4px 0; font-size: 16px; font-weight: 600; }
 #worked:disabled { opacity: 0.45; }
+.copyres { align-self: flex-start; min-height: 48px; margin: 4px 0 6px; }
+.hbtns #flip, .hbtns #back { flex: 0.7 1 0; }
+.hbtns .res { flex: 1.3 1 0; white-space: normal; font-size: 18px; line-height: 1.1; padding: 4px 4px; }
+.hbtns .res b { display: block; font-size: 20px; }
+.hbtns .miss { font-weight: 700; border: 2px solid var(--ink); }
+@media (max-width: 380px) { .hbtns .res { font-size: 16px; } .hbtns .blk { padding-left: 2px; padding-right: 2px; } }
+@media (max-width: 340px) { .hbtns .res { font-size: 14px; } .hbtns .blk { font-size: 16px; } }

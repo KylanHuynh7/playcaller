@@ -29,13 +29,6 @@
 
 
 
-  <!-- After a call: one optional tap to mark how it went (ignoring it is fine) -->
-  <div id="resultBar" class="resultbar" role="group" aria-label="How did the last call go?" hidden>
-    <span class="rlabel" id="rLabel"></span>
-    <button id="rWorked" class="blk">&#x2713; Worked</button>
-    <button id="rMissed" class="blk">&#x2715; Didn't</button>
-  </div>
-
   <div class="sits" id="sits" role="group" aria-label="Situation"></div>
 
   <div class="group" id="dblGroup">
@@ -72,7 +65,9 @@
   <p id="hTip" class="tip"></p>
   <div class="hbtns">
     <button id="flip" class="blk" aria-pressed="false">Flip</button>
-    <button id="called" class="blk primary">Called it</button>
+    <!-- After the snap: one tap records the call and how it went -->
+    <button id="called" class="blk primary res"><b aria-hidden="true">&#x2713;</b>Worked</button>
+    <button id="missed" class="blk res miss"><b aria-hidden="true">&#x2715;</b>Incomplete</button>
     <button id="back" class="blk">Back</button>
   </div>
 </main>

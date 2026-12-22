@@ -133,11 +133,9 @@
 
     const last = playById(S.recent[S.recent.length - 1]);
     $('undo').hidden = !last;
-    // one tap to mark the last call; it stays until marked or the next call
-    const pending = S.log.length && S.log[S.log.length - 1].ok === null ? playById(S.log[S.log.length - 1].id) : null;
-    $('resultBar').hidden = !pending;
-    if (pending) $('rLabel').innerHTML = `<small>Last call</small>${esc(pending.name)}`;
-    $('kicker').textContent = last && !pending ? `Last call · ${last.name}` : 'Winter Bowl · 12/31';
+    const lastLog = S.log[S.log.length - 1];
+    const mark = lastLog && lastLog.id === (last && last.id) ? (lastLog.ok ? ' ✓' : lastLog.ok === false ? ' ✕' : '') : '';
+    $('kicker').textContent = last ? `Last call · ${last.name}${mark}` : 'Winter Bowl · 12/31';
     $('worked').disabled = !S.log.some((e) => e.ok === true);
 
     resetNewGame();
@@ -171,6 +169,12 @@
       const sum = document.createElement('p'); sum.className = 'summary';
       sum.textContent = `${S.log.length} calls this game · ${S.log.filter((e) => e.ok).length} worked · ${marked} marked`;
       list.appendChild(sum);
+      // Copy results: the QB pastes this after the game so the simulator can be tuned from real calls
+      const copy = document.createElement('button');
+      copy.className = 'blk copyres';
+      copy.textContent = 'Copy results';
+      copy.addEventListener('click', () => copyResults(copy));
+      list.appendChild(copy);
       const by = (a, b) => R[b.id].w - R[a.id].w || R[a.id].l - R[b.id].l;
       group('Worked', mine.filter((p) => R[p.id].w > 0).sort(by));
       group("Didn't work", mine.filter((p) => R[p.id].w === 0).sort((a, b) => R[b.id].l - R[a.id].l));
@@ -179,6 +183,31 @@
     const res = E.showAll(S.situation, mu(), S.core && !lucas(), S.recent, S.filter, bookPlays());
     group(sit.label, res.situation);
     group('Other plays', res.other);
+  }
+
+  function resultsText() {
+    const sitLabel = (id) => (C.situations.find((s) => s.id === id) || { label: '?' }).label;
+    const lines = S.log.map((e, i) => {
+      const p = playById(e.id);
+      const book = p ? C.books[E.bookOf(p)].label : '?';
+      const how = e.ok === true ? 'worked' : e.ok === false ? "didn't work" : 'not marked';
+      return `${i + 1}. ${p ? p.name : e.id} (${e.id}) · ${book} · ${sitLabel(e.sit)} · ${how}`;
+    });
+    return ['Winter Bowl play results', `${S.log.length} calls · ${S.log.filter((e) => e.ok).length} worked`].concat(lines).join('\n');
+  }
+  async function copyResults(btn) {
+    const text = resultsText();
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { /* fall back below */ }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+    }
+    btn.textContent = ok ? 'Copied' : 'Copy blocked on this phone';
+    setTimeout(() => { btn.textContent = 'Copy results'; }, 2500);
   }
 
   // ---- Huddle ----
@@ -211,17 +240,17 @@
   $('core').addEventListener('click', () => { S.core = !S.core; save(); renderHome(); });
   $('showAll').addEventListener('click', () => { if (S.filter === '*worked') S.filter = null; show('all'); });
   $('worked').addEventListener('click', () => { S.filter = '*worked'; show('all'); });
-  const mark = (ok) => { if (S.log.length) { S.log[S.log.length - 1].ok = ok; save(); renderHome(); } };
-  $('rWorked').addEventListener('click', () => mark(true));
-  $('rMissed').addEventListener('click', () => mark(false));
   $('allBack').addEventListener('click', () => show('home'));
   $('back').addEventListener('click', () => show('home'));
   $('flip').addEventListener('click', () => { S.flipped = !S.flipped; save(); renderHuddle(); });
-  $('called').addEventListener('click', () => {
+  // One tap after the snap records the call and the result
+  const record = (ok) => {
     S.recent = S.recent.concat(S.playId).slice(-12);
-    S.log = S.log.concat({ id: S.playId, ok: null }).slice(-300);
+    S.log = S.log.concat({ id: S.playId, ok, sit: S.situation, flip: !!S.flipped }).slice(-300);
     show('home');
-  });
+  };
+  $('called').addEventListener('click', () => record(true));
+  $('missed').addEventListener('click', () => record(false));
   $('undo').addEventListener('click', () => {
     S.recent = S.recent.slice(0, -1);
     S.log = S.log.slice(0, -1);
