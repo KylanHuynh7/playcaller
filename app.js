@@ -19,7 +19,8 @@
     },
   };
 
-  const defaults = () => Object.fromEntries(Object.entries(C.books).map(([b, v]) => [b, Object.assign({}, v.defaultMatchups)]));
+  // Every drive starts with matchups not set; the QB maps them after seeing the defense.
+  const defaults = () => Object.fromEntries(Object.keys(C.books).map((b) => [b, Object.assign({}, E.NOT_SET)]));
   const fresh = () => ({
     theme: 'dark', book: 'alfonso', matchupsBy: defaults(), doubling: 'nobody', core: false,
     situation: 'first', recent: [], screen: 'home', playId: null, flipped: false, filter: null,
@@ -28,8 +29,9 @@
   // matchups are kept per tab; older saves had one shared set (the Alfonso QB tab's)
   if (!S.matchupsBy || typeof S.matchupsBy !== 'object') S.matchupsBy = Object.assign(defaults(), E.validMatchups(S.matchups) ? { alfonso: S.matchups } : {});
   delete S.matchups;
-  for (const b of Object.keys(C.books)) if (!E.validMatchups(S.matchupsBy[b])) S.matchupsBy[b] = Object.assign({}, C.books[b].defaultMatchups);
+  for (const b of Object.keys(C.books)) if (!E.validMatchups(S.matchupsBy[b])) S.matchupsBy[b] = Object.assign({}, E.NOT_SET);
   if (!Array.isArray(S.recent)) S.recent = [];
+  if (S.prevMatchups && !Object.keys(C.books).every((k) => E.validMatchups(S.prevMatchups[k]))) S.prevMatchups = null;
   if (!C.situations.some((x) => x.id === S.situation)) S.situation = 'first';
   if (!C.books[S.book]) S.book = 'alfonso';
   const save = () => store.save(S);
@@ -87,14 +89,20 @@
   function renderHome() {
     const m = mu();
     pickButtons($('book'), Object.entries(C.books).map(([id, b]) => ({ id, label: b.label })), S.book, (id) => {
-      S.book = id; step = null;
+      S.book = id; step = null; closeMapAll();
       if (S.filter && !receiverNames().includes(S.filter)) S.filter = null;
       save(); renderHome();
     });
     const leftover = lucas() ? 'on Alfonso' : 'spy';
     const pair = (d, what) => `<span class="pr"><b>${esc(d)}</b>${what}</span>`;
-    $('matchLine').innerHTML = `<span class="txt" aria-label="Matchups">${pair(m.onKylan, 'on Kylan')}${pair(m.onBrian, 'on Brian')}${pair(E.spyOf(m), leftover)}</span>`;
-    $('matchLine').classList.toggle('five', lucas());
+    const set = E.isSet(m);
+    // Map all moved Justin's or Jaydon's usual defender: say so, so the QB can see it took
+    const g = E.guards(m);
+    const switched = (g.Justin !== C.locked.Justin) + (g.Jaydon !== C.locked.Jaydon);
+    $('matchLine').innerHTML = set
+      ? `<span class="txt" aria-label="Matchups">${pair(m.onKylan, 'on Kylan')}${pair(m.onBrian, 'on Brian')}${pair(E.spyOf(m), leftover)}${switched ? `<span class="pr sw">+${switched} switched</span>` : ''}</span>`
+      : '<span class="txt" aria-label="Matchups"><span class="pr"><b>Matchups not set</b></span><span class="pr">tap once you see them</span></span>';
+    $('matchLine').classList.toggle('five', set && lucas());
     renderMatch();
 
     pickButtons($('sits'), C.situations.map((s) => ({ id: s.id, html: `${esc(s.label)}${s.sub ? `<small>${esc(s.sub)}</small>` : ''}` })),
@@ -126,7 +134,7 @@
     }
 
     const last = playById(S.recent[S.recent.length - 1]);
-    $('undo').hidden = !last;
+    $('undo').hidden = !last && !S.prevMatchups;
     $('kicker').textContent = last ? `Last call · ${last.name}` : 'Winter Bowl · 12/31';
     resetNewGame();
   }
@@ -140,13 +148,57 @@
     const m = mu();
     $('mCancel').innerHTML = `${step === 'kylan' ? 'On Kylan?' : 'On Brian?'}<small>&#x2715; cancel</small>`;
     stepAt = Date.now();
-    const names = step === 'kylan' ? C.movers : C.movers.filter((d) => d !== pendK);
-    pickButtons($('mPicks'), names.map((d) => ({ id: d, label: d })), step === 'kylan' ? m.onKylan : m.onBrian, (d) => {
+    const free = E.freeDefenders(m); // the three not on Justin or Jaydon
+    const names = step === 'kylan' ? free : free.filter((d) => d !== pendK);
+    const items = names.map((d) => ({ id: d, label: d }));
+    if (step === 'kylan') items.push({ id: '*all', label: 'Map all' });
+    pickButtons($('mPicks'), items, step === 'kylan' ? m.onKylan : m.onBrian, (d) => {
       if (Date.now() - stepAt < 250) return; // a quick double tap must not also pick the next step
+      if (d === '*all') { openMapAll(); return; }
       if (step === 'kylan') { pendK = d; step = 'brian'; renderMatch(); return; }
-      S.matchupsBy[S.book] = { onKylan: pendK, onBrian: d };
+      S.matchupsBy[S.book] = Object.assign({}, m, { onKylan: pendK, onBrian: d }); S.prevMatchups = null;
       step = null; save(); renderHome();
     });
+    $('mPicks').classList.toggle('four', step === 'kylan');
+  }
+
+  // ---- Map all: every player's defender, for the rare switch-up ----
+  let draft = null; // { Kylan, Brian, Justin, Jaydon, Alfonso }; Alfonso is the spy in the Alfonso QB tab
+  function openMapAll() {
+    draft = Object.assign({}, E.guards(mu()));
+    step = null; renderMatch();
+    $('mapAll').hidden = false;
+    renderMapAll();
+  }
+  function closeMapAll() { draft = null; $('mapAll').hidden = true; }
+  function renderMapAll() {
+    const rows = lucas() ? ['Kylan', 'Brian', 'Justin', 'Jaydon', 'Alfonso'] : ['Kylan', 'Brian', 'Justin', 'Jaydon'];
+    const box = $('mapRows');
+    box.innerHTML = '';
+    for (const who of rows) {
+      const row = document.createElement('div');
+      row.className = 'maprow';
+      row.innerHTML = `<span class="mname">On ${esc(who)}</span><div class="seg"></div>`;
+      pickButtons(row.querySelector('.seg'), E.DEFENDERS.map((d) => ({ id: d, label: d })), draft[who], (d) => {
+        const other = Object.keys(draft).find((k) => k !== who && draft[k] === d);
+        if (other) draft[other] = draft[who];
+        draft[who] = d;
+        // one spot left empty: it gets the one defender left
+        const empty = Object.keys(draft).filter((k) => !draft[k]);
+        if (empty.length === 1) draft[empty[0]] = E.DEFENDERS.find((x) => !Object.values(draft).includes(x));
+        renderMapAll();
+      });
+      box.appendChild(row);
+    }
+    const four = ['Kylan', 'Brian', 'Justin', 'Jaydon'].every((k) => draft[k]);
+    const notSet = !draft.Kylan && !draft.Brian && !draft.Alfonso && draft.Justin && draft.Jaydon;
+    $('mapDone').disabled = !(four || notSet);
+    $('mapNote').textContent = !four && !notSet ? 'Pick a defender for each player.'
+      : lucas() ? '' : `Spy: ${draft.Alfonso || 'not set'}`;
+  }
+  function saveMapAll() {
+    S.matchupsBy[S.book] = { onKylan: draft.Kylan || null, onBrian: draft.Brian || null, onJustin: draft.Justin, onJaydon: draft.Jaydon };
+    S.prevMatchups = null; closeMapAll(); save(); renderHome();
   }
 
   // ---- Show all ----
@@ -203,14 +255,25 @@
   $('matchLine').addEventListener('click', () => { step = 'kylan'; renderMatch(); });
   $('mCancel').addEventListener('click', () => { step = null; renderMatch(); });
   $('showAll').addEventListener('click', () => show('all'));
+  // New drive: forget the matchups (both tabs) until the QB sees the defense again
+  $('newDrive').addEventListener('click', () => {
+    if (Object.values(S.matchupsBy).some((m) => E.isSet(m) || m.onJustin || m.onJaydon)) S.prevMatchups = S.matchupsBy;
+    S.matchupsBy = defaults(); step = null; save(); renderHome();
+  });
+  $('mapCancel').addEventListener('click', closeMapAll);
+  $('mapDone').addEventListener('click', saveMapAll);
   $('allBack').addEventListener('click', () => show('home'));
   $('back').addEventListener('click', () => show('home'));
   $('flip').addEventListener('click', () => { S.flipped = !S.flipped; save(); renderHuddle(); });
   $('called').addEventListener('click', () => {
-    S.recent = S.recent.concat(S.playId).slice(-12);
+    S.recent = S.recent.concat(S.playId).slice(-12); S.prevMatchups = null;
     show('home');
   });
-  $('undo').addEventListener('click', () => { S.recent = S.recent.slice(0, -1); save(); renderHome(); });
+  $('undo').addEventListener('click', () => {
+    // right after New drive, Undo brings the matchups back; otherwise it takes back the last call
+    if (S.prevMatchups) { S.matchupsBy = S.prevMatchups; S.prevMatchups = null; } else S.recent = S.recent.slice(0, -1);
+    save(); renderHome();
+  });
   $('newGame').addEventListener('click', () => {
     const b = $('newGame');
     if (b.dataset.armed) {
@@ -218,7 +281,7 @@
       S = fresh(); S.theme = theme; S.book = book; save(); applyTheme(); show('home');
       return;
     }
-    b.dataset.armed = '1'; b.textContent = 'Tap again to reset';
+    b.dataset.armed = '1'; b.textContent = 'Tap again';
     armTimer = setTimeout(resetNewGame, 4000);
   });
 

@@ -116,12 +116,28 @@ h1, h2 { margin: 0; }
 .mlabel { flex: none; width: 84px; min-height: 48px; border: 0; background: transparent; text-align: left; padding: 0 2px; font-size: 16px; font-weight: 700; line-height: 1.15; }
 .mlabel small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
 .matchline .pr { white-space: nowrap; }
+.matchline .sw { margin-left: 8px; font-weight: 700; color: var(--ink); }
 .matchline .pr + .pr b { margin-left: 10px; }
 .matchline.five .txt { font-size: 13px; flex-wrap: nowrap; }
 .matchline.five .pr + .pr b { margin-left: 7px; }
 .matchline.five .txt b { font-size: 15px; }
 .mstep .seg { flex: 1; }
 .mstep .seg button { flex: 1 1 0; padding: 6px 4px; }
+.mstep .seg.four button { font-size: 16px; }
+.mstep .seg.four button:last-child { white-space: normal; font-size: 15px; line-height: 1.1; }
+
+/* Map all: covers the home screen; nothing behind it moves */
+.mapall { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 10px;
+  padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); background: var(--bg); overflow: auto; }
+.mapall h2 { margin: 0; font-size: 26px; }
+.maphint, .mapnote { margin: 0; font-size: 16px; color: var(--muted); }
+.mapnote { font-weight: 600; color: var(--ink); min-height: 20px; }
+.maprows { display: flex; flex-direction: column; gap: 10px; }
+.maprow { display: flex; flex-direction: column; gap: 4px; }
+.maprow .mname { font-size: 18px; font-weight: 700; }
+.maprow .seg button { flex: 1 1 0; padding: 6px 2px; font-size: 16px; min-height: 48px; }
+.mapall .foot { margin-top: auto; }
+.mapall .blk:disabled { opacity: 0.45; }
 
 
 /* ---------- situation + doubling ---------- */
@@ -156,7 +172,7 @@ h1, h2 { margin: 0; }
 .empty { font-size: 17px; color: var(--muted); }
 
 .foot { display: flex; gap: 8px; }
-.foot .blk { flex: 1; }
+.foot .blk { flex: 1; padding: 6px 4px; font-size: 17px; line-height: 1.1; }
 
 /* ---------- show all ---------- */
 .list { display: flex; flex-direction: column; gap: 6px; }

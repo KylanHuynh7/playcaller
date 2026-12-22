@@ -391,3 +391,36 @@ test('each tab has its own default matchups', () => {
   assert.deepEqual(l, { onKylan: 'Jason', onBrian: 'Victor' });
   assert.equal(E.fillPlaceholders('{onAlfonso}', l), 'Danny');
 });
+
+test('matchups not set (start of a drive): no guessed names, still three cards everywhere', () => {
+  const U = E.NOT_SET;
+  assert.ok(E.validMatchups(U) && !E.isSet(U));
+  assert.equal(E.spyOf(U), null);
+  assert.equal(E.fillPlaceholders('{spy} stays short. Take {onKylan} with you.', U), "The spy stays short. Take Kylan's defender with you.");
+  assert.equal(E.fillPlaceholders('Watch {onJustin} and {onJaydon}.', U), 'Watch Joe and Ryan.');
+  for (const plays of [E.PLAYS, E.LUCAS_PLAYS]) for (const s of CONFIG.situations) {
+    const cards = E.suggest(s.id, U, 'nobody', false, [], plays);
+    assert.equal(cards.length, 3, s.id);
+    for (const c of cards) for (const flipped of [false, true]) {
+      const P = E.preparePlay(c.play, U, { flipped, situation: s.id });
+      const all = [P.tip].concat(P.receivers.map((r) => r.job)).join(' ');
+      assert.ok(!/[{}]/.test(all), c.play.id);
+      assert.ok(!/\b(Danny|Victor|Jason)\b/.test(all), `${c.play.id} guesses a name: ${all}`);
+    }
+  }
+});
+
+test('full mapping: any defender on any player; the fifth is whoever is left', () => {
+  const m = { onKylan: 'Joe', onBrian: 'Danny', onJustin: 'Victor', onJaydon: 'Jason' };
+  assert.ok(E.validMatchups(m));
+  assert.equal(E.spyOf(m), 'Ryan');
+  assert.deepEqual(E.freeDefenders(m), ['Danny', 'Joe', 'Ryan']);
+  assert.equal(E.fillPlaceholders('{onKylan} {onBrian} {onJustin} {onJaydon} {onAlfonso}', m), 'Joe Danny Victor Jason Ryan');
+  assert.ok(!E.validMatchups({ onKylan: 'Joe', onBrian: 'Danny' })); // Joe is still on Justin
+  assert.ok(!E.validMatchups({ onKylan: 'Danny', onBrian: null }));
+  assert.ok(!E.validMatchups({ onKylan: null, onBrian: null, onJustin: 'Ryan', onJaydon: 'Ryan' }));
+  for (const p of E.PLAYS.concat(E.LUCAS_PLAYS)) {
+    const txt = [p.tip, p.name].concat(Object.values(p.jobs)).join(' ');
+    assert.ok(!/\b(Joe|Ryan|Danny|Victor|Jason)\b/.test(txt), `${p.id} names a defender directly; use a {placeholder}`);
+  }
+});
