@@ -437,3 +437,14 @@ test('no matchups (the app default): never names a defender; own defender reads 
     for (const r of P.receivers) assert.ok(!r.job.includes(`${r.name}'s defender`), `${p.id} ${r.name}: ${r.job}`);
   }
 });
+
+test('the Justin/Jaydon/Alfonso card prefers a scheme play when one fits and was not just called', () => {
+  for (const plays of [E.PLAYS, E.LUCAS_PLAYS]) for (const s of CONFIG.situations) {
+    const has = plays.some((p) => p.scheme && p.situations.includes(s.id));
+    const cards = E.suggest(s.id, E.NONE, 'nobody', false, [], plays);
+    if (has) assert.ok(cards.some((c) => c.play.scheme), s.id);
+    const used = cards.filter((c) => c.play.scheme).map((c) => c.play.id);
+    // once called, the scheme play steps aside for the recent-call window
+    if (used.length) assert.ok(!E.suggest(s.id, E.NONE, 'nobody', false, used, plays).some((c) => used.includes(c.play.id)), s.id);
+  }
+});
