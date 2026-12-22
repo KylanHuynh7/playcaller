@@ -464,30 +464,44 @@
       obs.push([[x, y + rh / 2], [x + rw, y + rh / 2], rh / 2]);
     };
     const addCircle = (x, y, rad) => obs.push([[x, y], [x, y], rad]);
-    const clearAt = (x, y) => { let m = Infinity; for (const [a, b, hw] of obs) m = Math.min(m, segDist(x, y, a, b) - hw); return m; };
+    // (each obstacle's bounding box gives a quick lower bound, so far ones are skipped)
+    let boxes = [];
+    const clearAt = (x, y, bound) => { // bound: the caller only needs answers below it
+      if (boxes.length !== obs.length) boxes = obs.map(([a, b, hw]) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), a, b, hw]);
+      let m = bound === undefined ? Infinity : bound;
+      for (const [x0, y0, x1, y1, a, b, hw] of boxes) {
+        if (Math.max(x0 - x, x - x1, y0 - y, y - y1) - hw >= m) continue;
+        m = Math.min(m, segDist(x, y, a, b) - hw);
+      }
+      return m;
+    };
     const inView = (x, y, pad) => x - pad >= left && x + pad <= left + w && y - pad >= top && y + pad <= -4;
     const clearCircle = (x, y, rad) => {
       if (!inView(x, y, rad + 1)) return -Infinity;
       let m = clearAt(x, y) - rad;
-      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; m = Math.min(m, clearAt(x + rad * Math.cos(a), y + rad * Math.sin(a))); }
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; m = clearAt(x + rad * Math.cos(a), y + rad * Math.sin(a), m); }
       return m;
     };
-    const clearRect = (x, y, rw, rh) => {
+    const clearRect = (x, y, rw, rh, stop) => { // stop: give up once clearance is known to be below it
       if (x < left || x + rw > left + w || y < top || y + rh > -4) return -Infinity;
       let m = Infinity;
       // sample every 3 units or less, finer than any route line, so no line slips between samples
       const nx = Math.max(2, Math.ceil(rw / 3)), ny = Math.max(2, Math.ceil(rh / 3));
-      for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) m = Math.min(m, clearAt(x + rw * i / nx, y + rh * j / ny));
+      for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { m = clearAt(x + rw * i / nx, y + rh * j / ny, m); if (m < stop) return m; }
       return m;
     };
     // best = clearest, then closest to its anchor
     const pick = (cands, score) => {
       let best = null, bs = -Infinity, bc = 0;
       // any spot with real clearance: take the nearest; otherwise the clearest
-      const scored = cands.map((c, i) => [c, score(c), i]);
-      const ok = scored.filter((x) => x[1] >= 4).sort((a, b) => (a[0][2] || 0) - (b[0][2] || 0) || a[2] - b[2]);
-      if (ok.length) return [ok[0][0], ok[0][1]];
-      for (const [c, cl] of scored) if (cl > bs) { bs = cl; best = c; bc = cl; }
+      // (scored nearest first, so the search stops at the first clear spot)
+      const idx = cands.map((c, i) => i).sort((a, b) => (cands[a][2] || 0) - (cands[b][2] || 0) || a - b);
+      let bi = Infinity;
+      for (const i of idx) {
+        const cl = score(cands[i], Math.min(4, bs)); // a spot below both can neither win nor be clearest
+        if (cl >= 4) return [cands[i], cl];
+        if (cl > bs || (cl === bs && i < bi)) { bs = cl; best = cands[i]; bc = cl; bi = i; }
+      }
       return [best, bc];
     };
 
@@ -511,32 +525,53 @@
     if (P.endZone) obs.push([[-150, sy(P.endZone.back)], [150, sy(P.endZone.back)], 3]);
     if (P.endZone && P.endZone.goalLine != null) obs.push([[-155, sy(P.endZone.goalLine)], [155, sy(P.endZone.goalLine)], 2.5]);
 
-    // routes: thinner first so the first look sits on top
+    // Routes: thin lines on a background-coloured casing ("halo"), so a crossing reads as one line
+    // passing over another. The first look is a little thicker and carries the "1" badge.
+    // Arrowheads and the fake-block bar go on top of every line, so no route buries another's end.
+    const SW = mini ? { one: 8, other: 5, halo: 2.5 } : { one: 5.5, other: 3.5, halo: 2 };
     const order = P.receivers.slice().sort((a, b) => (a.look === 1) - (b.look === 1));
-    const marks = [];
+    const marks = [], heads = [], segsOf = {};
     for (const r of order) {
-      const sw = (r.look === 1 ? (mini ? 14 : 10) : (mini ? 7 : 5)) * k;
+      const sw = (r.look === 1 ? SW.one : SW.other) * k, halo = SW.halo * k;
       const pts = r.points.map((p) => [sx(p[0]), sy(p[1])]);
       const n = pts.length;
       const [ax, ay] = pts[n - 2], [bx, by] = pts[n - 1];
       const len = Math.hypot(bx - ax, by - ay) || 1;
       const ux = (bx - ax) / len, uy = (by - ay) / len;
-      const head = Math.min(sw * 2.4 + 6, Math.max(12, len * 0.75)); // short last legs get a smaller head
+      const head = Math.min(sw * 2 + (mini ? 10 : 9), Math.max(10, len * 0.75)); // short last legs get a smaller head
       const tail = pts.slice(0, -1).concat([[bx - ux * head * 0.6, by - uy * head * 0.6]]);
-      s += `<polyline points="${tail.map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ')}" fill="none" style="stroke:${col(r.color)}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
-      const px = -uy, py = ux, hw = head * 0.55;
-      s += `<polygon points="${r1(bx)},${r1(by)} ${r1(bx - ux * head + px * hw)},${r1(by - uy * head + py * hw)} ${r1(bx - ux * head - px * hw)},${r1(by - uy * head - py * hw)}" style="fill:${col(r.color)}"/>`;
-      for (let i = 1; i < n; i++) obs.push([pts[i - 1], pts[i], sw / 2 + 2]);
-      obs.push([[bx - ux * head + px * hw, by - uy * head + py * hw], [bx - ux * head - px * hw, by - uy * head - py * hw], 2]);
+      const line = tail.map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ');
+      s += `<polyline class="halo" points="${line}" fill="none" style="stroke:${bg}" stroke-width="${r1(sw + 2 * halo)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      s += `<polyline points="${line}" fill="none" style="stroke:${col(r.color)}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      const px = -uy, py = ux, hw = head * 0.5;
+      const tri = [[bx, by], [bx - ux * head + px * hw, by - uy * head + py * hw], [bx - ux * head - px * hw, by - uy * head - py * hw]];
+      heads.push(`<polygon points="${tri.map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ')}" stroke-linejoin="round" paint-order="stroke" style="fill:${col(r.color)};stroke:${bg}" stroke-width="${r1(halo * 2)}"/>`);
+      segsOf[r.role] = [];
+      for (let i = 1; i < n; i++) { obs.push([pts[i - 1], pts[i], sw / 2 + halo + 0.5]); segsOf[r.role].push([pts[i - 1], pts[i], sw / 2 + halo]); }
+      obs.push([tri[1], tri[2], 2], [tri[0], tri[1], 1.5], [tri[0], tri[2], 1.5]);
+      segsOf[r.role].push([tri[1], tri[2], 1], [tri[0], tri[1], 1], [tri[0], tri[2], 1]);
       if (r.look) marks.push({ r, bx, by, ux, uy });
     }
-    // fake block bar in front of Jaydon
+    // fake block bar in front of Jaydon: the spot just ahead of him that stays clearest of other routes
     const T = P.receivers.find((r) => r.role === 'T');
     if (T && T.fake) {
       const [tx, ty] = [sx(T.points[0][0]), sy(T.points[0][1])];
-      s += `<rect x="${r1(tx - 22)}" y="${r1(ty - 20)}" width="44" height="${mini ? 10 : 8}" rx="2" style="fill:${col('T')}"/>`;
-      addRect(tx - 22, ty - 20, 44, 8);
+      const bh = (mini ? 8 : 6), others = Object.keys(segsOf).filter((q) => q !== 'T').flatMap((q) => segsOf[q]);
+      const barClear = (x, y, bw) => {
+        let m = Infinity;
+        for (let i = 0; i <= 8; i++) for (const yy of [y, y + bh]) for (const [a, b, hw] of others) m = Math.min(m, segDist(x + bw * i / 8, yy, a, b) - hw);
+        return m;
+      };
+      let best = null;
+      for (const bw of [44, 36, 30, 24]) for (const d of [20, 17, 23, 15, 26, 13, 30]) {
+        if (best && best.cl >= 2) break;
+        const c = { x: tx - bw / 2, y: ty - d, bw, cl: barClear(tx - bw / 2, ty - d, bw) };
+        if (!best || c.cl > best.cl) best = c;
+      }
+      s += `<rect x="${r1(best.x)}" y="${r1(best.y)}" width="${best.bw}" height="${bh}" rx="2" paint-order="stroke" style="fill:${col('T')};stroke:${bg}" stroke-width="3"/>`;
+      addRect(best.x, best.y, best.bw, bh);
     }
+    s += heads.join('');
     // start dots
     for (const r of P.receivers) {
       const [x, y] = [sx(r.points[0][0]), sy(r.points[0][1])];
@@ -548,14 +583,14 @@
 
     // look numbers, placed where they are clearest of routes.
     // The blitz throw's number carries BLITZ in one pill, so the two never separate.
-    const R = mini ? 22 : 16 * k, BW = 60 * k;
+    const R = mini ? 22 : 16 * k, BW = 58 * k, PAD = 3.5 * k;
     marks.sort((a, b) => a.r.look - b.r.look);
     for (const m of marks) {
       const { r, bx, by, ux, uy } = m;
       const pill = r.hot && !mini;
       const cands = [[bx + ux * (R + 6), by + uy * (R + 6), R + 6]];
-      for (const d of [R + 6, R + 12, R + 20, R + 30, R + 42, R + 56, R + 72, R + 90]) for (let k = 0; k < 24; k++) {
-        const a = k * Math.PI / 12;
+      for (const d of [R + 6, R + 9, R + 12, R + 16, R + 20, R + 25, R + 30, R + 36, R + 42, R + 49, R + 56, R + 64, R + 72, R + 90]) for (let k = 0; k < 48; k++) {
+        const a = k * Math.PI / 24;
         cands.push([bx + d * Math.cos(a), by + d * Math.sin(a), d]);
       }
       let cx, cy, cl, side = 1;
@@ -563,14 +598,16 @@
         // side 1: BLITZ to the right of the number; -1: to the left
         const pc = [];
         for (const c of cands) pc.push([c[0], c[1], c[2], 1], [c[0], c[1], c[2], -1]);
+        // the number sits inside the pill with a margin, so the border never touches it
+        // (inside the pill the number is drawn a little smaller, so the border never touches it)
         const box = (c) => (c[3] === 1 ? [c[0] - R, c[1] - R, 2 * R + BW, 2 * R] : [c[0] - R - BW, c[1] - R, 2 * R + BW, 2 * R]);
         let best;
-        [best, cl] = pick(pc, (c) => clearRect(...box(c)));
+        [best, cl] = pick(pc, (c, stop) => clearRect(...box(c), stop));
         [cx, cy, , side] = best;
         const [x, y, w2, h2] = box(best);
         addRect(x - 2, y - 2, w2 + 4, h2 + 4);
-        s += `<rect x="${r1(x)}" y="${r1(y)}" width="${w2}" height="${h2}" rx="${R}" style="fill:${bg};stroke:${blitz}" stroke-width="3"/>`;
-        s += `<text x="${r1(side === 1 ? cx + R + BW / 2 - 2 : cx - R - BW / 2 + 2)}" y="${r1(cy + 6 * k)}" font-size="${16 * k}" font-weight="800" text-anchor="middle" letter-spacing="0.5" style="fill:${blitz}">BLITZ</text>`;
+        s += `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w2)}" height="${r1(h2)}" rx="${R}" style="fill:${bg};stroke:${blitz}" stroke-width="2.5"/>`;
+        s += `<text x="${r1(side === 1 ? cx + R + BW / 2 - PAD / 2 : cx - R - BW / 2 + PAD / 2)}" y="${r1(cy + 6 * k)}" font-size="${16 * k}" font-weight="800" text-anchor="middle" letter-spacing="0.5" style="fill:${blitz}">BLITZ</text>`;
       } else {
         let best;
         [best, cl] = pick(cands, (c) => clearCircle(c[0], c[1], R));
@@ -584,8 +621,24 @@
         const k = (far - R - 3) / far;
         s += `<line x1="${r1(bx)}" y1="${r1(by)}" x2="${r1(bx + (cx - bx) * k)}" y2="${r1(by + (cy - by) * k)}" style="stroke:${col(r.color)}" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round"/>`;
       }
-      s += `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${R}" style="fill:${col(r.color)};stroke:${bg}" stroke-width="2.5"/>`;
-      s += `<text x="${r1(cx)}" y="${r1(cy + R * 0.38)}" font-size="${R * 1.15}" font-weight="800" text-anchor="middle" style="fill:${bg}">${r.look}</text>`;
+      const rb = pill ? R - PAD : R;
+      s += `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(rb)}" style="fill:${col(r.color)};stroke:${bg}" stroke-width="2.5"/>`;
+      s += `<text x="${r1(cx)}" y="${r1(cy + rb * 0.38)}" font-size="${r1(rb * 1.15)}" font-weight="800" text-anchor="middle" style="fill:${bg}">${r.look}</text>`;
+    }
+    // a blitz throw that is not one of the three looks gets a plain label near its route end,
+    // placed like the numbers: the nearest spot clear of routes and labels
+    const hr = !mini && P.receivers.find((r) => r.hot && !r.look);
+    if (hr) {
+      const e = hr.points[hr.points.length - 1], ex = sx(e[0]), ey = sy(e[1]);
+      const LW = 56, LH = 18, cands = [];
+      for (const d of [14, 20, 28, 38, 50, 64]) for (let q = 0; q < 16; q++) {
+        const a = -Math.PI / 2 + q * Math.PI / 8;
+        cands.push([ex + d * Math.cos(a) - LW / 2, ey + d * Math.sin(a) - LH / 2, d]);
+      }
+      const [[x, y], cl] = pick(cands, (c, stop) => clearRect(c[0], c[1], LW, LH, stop));
+      layout.push({ kind: 'blitz', clear: cl });
+      addRect(x, y, LW, LH);
+      s += `<text x="${r1(x + LW / 2)}" y="${r1(y + 15)}" font-size="16" font-weight="800" text-anchor="middle" paint-order="stroke" style="fill:${blitz};stroke:${bg}" stroke-width="4">BLITZ</text>`;
     }
     // yard numbers: left edge, or right edge if a route covers the left, or skipped
     for (const y of yardYs) {
@@ -601,12 +654,6 @@
       }
     }
     if (!mini) {
-      // a blitz throw that is not one of the three looks gets a plain label at its route end
-      const hr = P.receivers.find((r) => r.hot && !r.look);
-      if (hr) {
-        const e = hr.points[hr.points.length - 1];
-        s += `<text x="${sx(e[0])}" y="${sy(e[1]) - 14}" font-size="16" font-weight="800" text-anchor="middle" style="fill:${blitz}">BLITZ</text>`;
-      }
       // end zone labels, wherever they are clearest
       const lineLabel = (yy, texts, kind) => {
         // try each wording, longest first, and use the first that fits clear of routes and labels
@@ -615,7 +662,7 @@
           const ly = sy(yy), LW = text.length * 9 + 6, LH = 16;
           const cands = [[148 - LW, ly - LH - 4], [-136, ly - LH - 4], [148 - LW, ly + 4], [-136, ly + 4], [-LW / 2, ly - LH - 4]];
           for (let x0 = -148; x0 + LW <= 148; x0 += 12) cands.push([x0, ly - LH - 4], [x0, ly + 4]);
-          const [[x, y], cl] = pick(cands, (c) => clearRect(c[0], c[1], LW, LH));
+          const [[x, y], cl] = pick(cands, (c, stop) => clearRect(c[0], c[1], LW, LH, stop));
           if (!best || cl > best.cl) best = { x, y, cl, LW, LH, text };
           if (cl >= 0) break;
         }

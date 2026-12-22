@@ -219,6 +219,16 @@ test('number circles, BLITZ and end zone label never sit on a route', () => {
   }
 });
 
+test('arrowheads draw on top of every route line, and every line has a background casing', () => {
+  for (const mini of [false, true]) for (const p of ALL) for (const flipped of [false, true]) {
+    const svg = E.renderPlaySVG(E.preparePlay(p, DEF, { flipped }), { mini });
+    const lines = [...svg.matchAll(/<polyline (class="halo" )?/g)];
+    const lastLine = lines[lines.length - 1].index, firstHead = svg.indexOf('<polygon');
+    assert.ok(firstHead > lastLine, `${p.id}${mini ? ' mini' : ''}: an arrowhead sits under a route line`);
+    assert.equal(lines.filter((m) => m[1]).length * 2, lines.length, `${p.id}: every route has a casing`);
+  }
+});
+
 test('goal line routes stop at the back of the end zone', () => {
   assert.deepEqual(E.clipPath([[12, 0], [12, 22]], 10), [[12, 0], [12, 10]]);
   const q = PLAYS.find((x) => x.id === 'quickout');
