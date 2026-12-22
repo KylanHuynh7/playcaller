@@ -27,13 +27,13 @@
 
   <div class="seg tabs" id="book" role="group" aria-label="Who plays QB"></div>
 
-  <button id="matchLine" class="matchline" aria-expanded="false" aria-controls="matchups"></button>
+  <button id="matchLine" class="matchline" aria-label="Change matchups"></button>
+  <!-- Matchup mapping: tap the line, pick who's on Kylan, then who's on Brian; the leftover fills in -->
+  <div id="mStep" class="mstep" role="group" hidden>
+    <button id="mCancel" class="mlabel" aria-label="Cancel, keep matchups"></button>
+    <div class="seg" id="mPicks"></div>
+  </div>
 
-  <section id="matchups" class="matchups" hidden aria-label="Matchups">
-    <div class="mrow"><span class="mname">On Kylan</span><div class="seg" data-slot="onKylan"></div></div>
-    <div class="mrow"><span class="mname">On Brian</span><div class="seg" data-slot="onBrian"></div></div>
-    <p class="locked" id="locked"></p>
-  </section>
 
   <div class="sits" id="sits" role="group" aria-label="Situation"></div>
 

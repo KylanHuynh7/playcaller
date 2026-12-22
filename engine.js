@@ -24,8 +24,8 @@
     // Two playbooks. With the all-time QB, Alfonso lines up as a fifth receiver (role A),
     // the defense plays 5 in man with no spy, and the leftover rotating defender guards Alfonso.
     books: {
-      alfonso: { label: 'Alfonso QB', qb: 'Alfonso', roles: ['X', 'S', 'Z', 'T'], spy: true },
-      lucas: { label: 'Lucas QB', qb: 'Lucas', roles: ['X', 'S', 'Z', 'T', 'A'], spy: false, qbAt: [0, -7] },
+      alfonso: { label: 'Alfonso QB', qb: 'Alfonso', roles: ['X', 'S', 'Z', 'T'], spy: true, defaultMatchups: { onKylan: 'Danny', onBrian: 'Victor' } },
+      lucas: { label: 'Lucas QB', qb: 'Lucas', roles: ['X', 'S', 'Z', 'T', 'A'], spy: false, qbAt: [0, -7], defaultMatchups: { onKylan: 'Jason', onBrian: 'Victor' } }, // leftover (Danny) on Alfonso
     },
     starts: { QB: [0, -5], X: [-12, 0], S: [6, -1], Z: [12, 0], T: [-2, -1] }, // base formation
     // Where receivers line up. A play picks one with "formation"; no field means base.

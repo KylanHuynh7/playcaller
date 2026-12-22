@@ -110,18 +110,19 @@ h1, h2 { margin: 0; }
   content: ""; flex: none; width: 9px; height: 9px; margin: 0 4px 4px 8px;
   border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(45deg);
 }
-.matchline[aria-expanded="true"]::after { transform: rotate(-135deg); margin-bottom: -4px; }
 
-.matchups {
-  display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin-top: -4px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
-}
-.mrow { display: flex; align-items: center; gap: 8px; }
-.mname { width: 80px; flex: none; font-size: 16px; font-weight: 600; color: var(--muted); }
-.mrow .seg { flex: 1; }
-.mrow .seg button { background: var(--panel-2); }
-.mrow .seg [aria-pressed="true"].pick { background: var(--sel); }
-.locked { margin: 0; font-size: 14px; line-height: 1.2; color: var(--muted); }
+/* matchup mapping: same height as the line it replaces, so nothing below moves */
+.mstep { display: flex; gap: 6px; min-height: 48px; }
+.mlabel { flex: none; width: 84px; min-height: 48px; border: 0; background: transparent; text-align: left; padding: 0 2px; font-size: 16px; font-weight: 700; line-height: 1.15; }
+.mlabel small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
+.matchline .pr { white-space: nowrap; }
+.matchline .pr + .pr b { margin-left: 10px; }
+.matchline.five .txt { font-size: 13px; flex-wrap: nowrap; }
+.matchline.five .pr + .pr b { margin-left: 7px; }
+.matchline.five .txt b { font-size: 15px; }
+.mstep .seg { flex: 1; }
+.mstep .seg button { flex: 1 1 0; padding: 6px 4px; }
+
 
 /* ---------- situation + doubling ---------- */
 .group { display: flex; flex-direction: column; gap: 6px; }
@@ -201,12 +202,6 @@ h1, h2 { margin: 0; }
 
 .nX { color: var(--cX); } .nS { color: var(--cS); } .nZ { color: var(--cZ); } .nT { color: var(--cT); } .nA { color: var(--cA); }
 
-/* opening matchups: shrink cards so home still fits */
-#matchups:not([hidden]) ~ .sits button { min-height: 48px; }
-#matchups:not([hidden]) ~ .sits small { margin-top: 0; }
-#matchups:not([hidden]) ~ .cards .card { min-height: 66px; padding: 4px; }
-#matchups:not([hidden]) ~ .cards .card .mini { width: 84px; }
-#matchups:not([hidden]) ~ .cards .card .cn { font-size: 19px; }
 
 /* shorter phones: tighten spacing so everything keeps fitting */
 @media (max-height: 720px) {

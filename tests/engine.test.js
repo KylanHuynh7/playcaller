@@ -382,3 +382,12 @@ test('Lucas book: every situation fills three cards for every matchup', () => {
     }
   }
 });
+
+test('each tab has its own default matchups', () => {
+  const a = CONFIG.books.alfonso.defaultMatchups, l = CONFIG.books.lucas.defaultMatchups;
+  assert.ok(E.validMatchups(a) && E.validMatchups(l));
+  assert.deepEqual(a, CONFIG.defaultMatchups);
+  assert.equal(E.spyOf(a), 'Jason'); // spy in the Alfonso QB tab
+  assert.deepEqual(l, { onKylan: 'Jason', onBrian: 'Victor' });
+  assert.equal(E.fillPlaceholders('{onAlfonso}', l), 'Danny');
+});
