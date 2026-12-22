@@ -27,12 +27,6 @@
 
   <div class="seg tabs" id="book" role="group" aria-label="Who plays QB"></div>
 
-  <button id="matchLine" class="matchline" aria-label="Change matchups"></button>
-  <!-- Matchup mapping: tap the line, pick who's on Kylan, then who's on Brian; the leftover fills in -->
-  <div id="mStep" class="mstep" role="group" hidden>
-    <button id="mCancel" class="mlabel" aria-label="Cancel, keep matchups"></button>
-    <div class="seg" id="mPicks"></div>
-  </div>
 
 
   <div class="sits" id="sits" role="group" aria-label="Situation"></div>
@@ -47,7 +41,6 @@
   <div class="foot">
     <button id="undo" class="blk" hidden>Undo</button>
     <button id="showAll" class="blk">Show all</button>
-    <button id="newDrive" class="blk">New drive</button>
     <button id="newGame" class="blk">New game</button>
   </div>
 </main>
@@ -77,18 +70,6 @@
 </main>
 
 <noscript>This page needs JavaScript turned on.</noscript>
-<!-- Map all: for the rare drive when they switch who guards whom -->
-<section id="mapAll" class="mapall" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
-  <h2 id="mapTitle">Who's guarding who?</h2>
-  <p class="maphint">Tap each player's defender. Picking one already used swaps them.</p>
-  <div id="mapRows" class="maprows"></div>
-  <p id="mapNote" class="mapnote"></p>
-  <div class="foot">
-    <button id="mapCancel" class="blk">Cancel</button>
-    <button id="mapDone" class="blk primary">Done</button>
-  </div>
-</section>
-
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>

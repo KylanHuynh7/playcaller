@@ -424,3 +424,16 @@ test('full mapping: any defender on any player; the fifth is whoever is left', (
     assert.ok(!/\b(Joe|Ryan|Danny|Victor|Jason)\b/.test(txt), `${p.id} names a defender directly; use a {placeholder}`);
   }
 });
+
+test('no matchups (the app default): never names a defender; own defender reads "your defender"', () => {
+  for (const plays of [E.PLAYS, E.LUCAS_PLAYS]) for (const s of CONFIG.situations) {
+    const cards = E.suggest(s.id, E.NONE, 'nobody', false, [], plays);
+    assert.equal(cards.length, 3, s.id);
+  }
+  for (const p of E.PLAYS.concat(E.LUCAS_PLAYS)) for (const flipped of [false, true]) {
+    const P = E.preparePlay(p, E.NONE, { flipped });
+    const all = [P.tip].concat(P.receivers.map((r) => r.job)).join(' ');
+    assert.ok(!/[{}]/.test(all) && !/\b(Joe|Ryan|Danny|Victor|Jason)\b/.test(all), p.id);
+    for (const r of P.receivers) assert.ok(!r.job.includes(`${r.name}'s defender`), `${p.id} ${r.name}: ${r.job}`);
+  }
+});

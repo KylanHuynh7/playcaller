@@ -148,7 +148,10 @@
   // The fifth defender is whoever is left: the spy in the Alfonso QB tab, on Alfonso in the Lucas QB tab.
   const DEFENDERS = CONFIG.movers.concat([CONFIG.locked.Justin, CONFIG.locked.Jaydon]);
   const NOT_SET = { onKylan: null, onBrian: null };
-  const full = (m) => ({ onKylan: m.onKylan || null, onBrian: m.onBrian || null,
+  // NONE: the app's default. No matchups at all: plays are picked on our players' strengths alone,
+  // and the text never names a defender ("your defender", "Justin's defender", "the spy").
+  const NONE = { none: true };
+  const full = (m) => m.none ? { onKylan: null, onBrian: null, onJustin: null, onJaydon: null } : ({ onKylan: m.onKylan || null, onBrian: m.onBrian || null,
     onJustin: m.onJustin || CONFIG.locked.Justin, onJaydon: m.onJaydon || CONFIG.locked.Jaydon });
   const isSet = (m) => !!(m && m.onKylan && m.onBrian);
   // The three defenders not on Justin or Jaydon: the ones who can be on Kylan, Brian or the fifth spot.
@@ -175,6 +178,7 @@
   }
   function validMatchups(m) {
     if (!m || typeof m !== 'object') return false;
+    if (m.none) return true;
     const f = full(m);
     if (!DEFENDERS.includes(f.onJustin) || !DEFENDERS.includes(f.onJaydon) || f.onJustin === f.onJaydon) return false;
     if (!m.onKylan && !m.onBrian) return true; // not set yet
@@ -189,7 +193,7 @@
     const i = TYPES.indexOf(read.type);
     const d = guards(m)[who];
     // Not set yet: average over everyone who could be on this player, so the pick works against any of them.
-    const edge = d ? EDGE[d][i] : (() => { const f = freeDefenders(m); return f.reduce((t, x) => t + EDGE[x][i], 0) / f.length; })();
+    const edge = d ? EDGE[d][i] : m.none ? 0 : (() => { const f = freeDefenders(m); return f.reduce((t, x) => t + EDGE[x][i], 0) / f.length; })();
     return FIT[who][i] + edge;
   }
   function score(play, m, recent) {
@@ -277,13 +281,16 @@
   // self: the player whose job this is; their own defender reads "your defender" before matchups are set.
   function fillPlaceholders(text, m, self) {
     const g = guards(m);
-    const own = { Kylan: 'onKylan', Brian: 'onBrian', Alfonso: 'onAlfonso' }[self];
+    const own = { Kylan: 'onKylan', Brian: 'onBrian', Justin: 'onJustin', Jaydon: 'onJaydon', Alfonso: 'onAlfonso' }[self];
     // Before the matchups are set, name the job, not a guess.
     const vals = { spy: g.Alfonso || 'the spy', onKylan: g.Kylan || "Kylan's defender", onBrian: g.Brian || "Brian's defender",
-      onAlfonso: g.Alfonso || "Alfonso's defender", onJustin: g.Justin, onJaydon: g.Jaydon };
+      onAlfonso: g.Alfonso || "Alfonso's defender", onJustin: g.Justin || "Justin's defender", onJaydon: g.Jaydon || "Jaydon's defender" };
     return text.replace(/\{(\w+)\}/g, (all, k, at) => {
       if (!(k in vals)) return all;
-      const v = k === own && !g[self] ? 'your defender' : vals[k];
+      let v = k === own && !g[self] ? 'your defender' : vals[k];
+      // "Kylan runs past Kylan's defender" reads badly: once the player is named, say "the defender"
+      const who = / defender$/.test(v) && v.split("'")[0];
+      if (who && who !== 'your' && new RegExp(`\\b${who}\\b`).test(text.slice(0, at))) v = 'the defender';
       return /(^|[.?!]\s*)$/.test(text.slice(0, at)) ? v.charAt(0).toUpperCase() + v.slice(1) : v;
     });
   }
@@ -619,6 +626,6 @@
     CONFIG, TYPES, FIT, EDGE, PLAYS, LUCAS_PLAYS, BOOKS, bookOf, rolesOf, playById,
     spyOf, guards, setMatchup, validMatchups,
     readValue, score, suggest, showAll, look1Name, startsFor,
-    DEFENDERS, NOT_SET, isSet, freeDefenders, fillPlaceholders, swapSides, clipPath, preparePlay, renderPlaySVG,
+    DEFENDERS, NOT_SET, NONE, isSet, freeDefenders, fillPlaceholders, swapSides, clipPath, preparePlay, renderPlaySVG,
   };
 });
